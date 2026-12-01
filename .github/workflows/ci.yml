@@ -37,6 +37,26 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # Maven Wrapper щоразу качає дистрибутив Maven із Maven Central, і разовий
+      # мережевий збій валив увесь джоб («wget: Failed to fetch …»). Тому
+      # дистрибутив кешуємо, а завантаження пробуємо кілька разів окремим кроком.
+      - name: Кеш Maven Wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('**/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Завантажити Maven
+        working-directory: ${{ matrix.service }}
+        run: |
+          chmod +x ./mvnw
+          for i in 1 2 3; do
+            ./mvnw -B -v > /dev/null && exit 0
+            echo "::warning::Maven не завантажився (спроба $i), повторюю"
+            sleep $((i * 15))
+          done
+          exit 1
+
       # Інтеграційні тести піднімають Postgres, Kafka, Redis і SeaweedFS через
       # Testcontainers. На ubuntu-latest Docker уже є, окремих кроків не треба.
       - name: mvnw verify
