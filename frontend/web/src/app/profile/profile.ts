@@ -28,8 +28,16 @@ import { UserService } from '../core/user.service';
       @if (loading()) {
         <div class="section"><p class="muted">{{ 'common.loading' | translate }}</p></div>
       } @else if (profile(); as p) {
+        <div class="pf-wrap">
+        <div class="pf-top card">
+          <span class="pf-avatar">{{ initials(p.displayName || p.email) }}</span>
+          <div class="pf-id">
+            <div class="pf-name">{{ p.displayName || p.email }}</div>
+            <div class="pf-mail">{{ p.email }}</div>
+          </div>
+        </div>
         <!-- 1. Загальне -->
-        <section class="section pf-section">
+        <section class="card pf-section">
           <h3>{{ 'profile.general' | translate }}</h3>
           <div class="pf-row">
             <label>{{ 'auth.email' | translate }}</label>
@@ -63,7 +71,7 @@ import { UserService } from '../core/user.service';
 
         <!-- 2. Пароль (ховаємо для Google-акаунтів — локального пароля немає) -->
         @if (!p.oauthProvider) {
-        <section class="section pf-section">
+        <section class="card pf-section">
           <h3>{{ 'profile.change_password' | translate }}</h3>
           <div class="pf-row">
             <label>{{ 'profile.current_password' | translate }}</label>
@@ -84,14 +92,14 @@ import { UserService } from '../core/user.service';
           <p class="hint">{{ 'profile.change_password_hint' | translate }}</p>
         </section>
         } @else {
-        <section class="section pf-section">
+        <section class="card pf-section">
           <h3>{{ 'profile.change_password' | translate }}</h3>
           <p class="hint">{{ 'profile.google_account' | translate }}</p>
         </section>
         }
 
         <!-- 3. Небезпечна зона -->
-        <section class="section pf-section pf-danger">
+        <section class="card pf-section pf-danger">
           <h3>{{ 'profile.danger_zone' | translate }}</h3>
           <p class="hint">{{ 'profile.delete_hint' | translate }}</p>
           @if (!confirmingDelete()) {
@@ -111,28 +119,34 @@ import { UserService } from '../core/user.service';
           }
           @if (deleteErr()) { <span class="error">{{ deleteErr()! | translate }}</span> }
         </section>
+        </div>
       } @else if (error()) {
         <div class="section"><p class="error">{{ error()! | translate }}</p></div>
       }
     </div>
   `,
   styles: [`
-    .pf-section { max-width: 640px; }
-    .pf-section + .pf-section { border-top: 2px solid var(--divider); }
-    .pf-section h3 { margin: 0 0 18px; font-size: 20px; }
-    .pf-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
-    .pf-row label { font-size: 12px; color: var(--muted); }
-    .pf-row .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
-    .input { min-height: 36px; padding: 6px 10px; font: inherit; font-size: 14px;
-      border: 1px solid var(--divider); background: var(--surface); }
-    .input:focus { outline: none; border-color: var(--accent); }
-    .input:disabled { opacity: 0.6; cursor: not-allowed; }
-    .pf-meta { font-size: 11px; color: var(--muted); margin: 10px 0; }
-    .pf-actions { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
-    .ok { color: var(--accent-700); font-weight: 600; font-size: 13px; }
-    .pf-danger { background: color-mix(in srgb, var(--accent-700) 4%, transparent); }
-    .pf-danger h3 { color: var(--accent-700); }
-    .pf-confirm { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pf-wrap { display: flex; flex-direction: column; gap: 16px; max-width: 760px; padding: 22px var(--pad-x) 36px; }
+    .pf-top { display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
+    .pf-avatar {
+      width: 52px; height: 52px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 15px; background: var(--teal-wash); color: var(--teal-hi); font: 700 17px/1 var(--font-display);
+    }
+    .pf-name { font: 700 18px/1.3 var(--font-display); }
+    .pf-mail { font-size: 13px; color: var(--text-3); }
+    .pf-section { padding: 22px 24px; }
+    .pf-section h3 { margin: 0 0 18px; font-size: 17px; }
+    .pf-row { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+    .pf-row label { font-size: 12px; font-weight: 500; color: var(--text-2); }
+    .pf-row .hint { font-size: 11.5px; color: var(--text-3); }
+    .pf-section > .hint { font-size: 12.5px; color: var(--text-3); margin: 12px 0 0; }
+    .pf-meta { font-size: 11px; color: var(--text-3); margin: 4px 0 14px; }
+    .pf-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+    .ok { color: var(--teal-hi); font-weight: 600; font-size: 13px; }
+    .pf-danger { border-color: color-mix(in srgb, var(--coral) 28%, var(--line)); }
+    .pf-danger h3 { color: var(--coral); }
+    .pf-danger > .hint { margin: 0 0 14px; color: var(--text-2); }
+    .pf-confirm { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
   `],
 })
 export class Profile {
@@ -227,5 +241,11 @@ export class Profile {
         this.deleteErr.set('profile.delete_error');
       },
     });
+  }
+
+  /** «Роман Нікул» → «РН» для аватарки. */
+  initials(name: string): string {
+    const w = name.split('@')[0].split(/[\s._-]+/).filter(Boolean);
+    return (w.length >= 2 ? w[0][0] + w[1][0] : (w[0] ?? name).slice(0, 2)).toUpperCase();
   }
 }

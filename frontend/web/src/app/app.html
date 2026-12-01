@@ -3,58 +3,129 @@
 } @else {
   <div class="shell">
     <aside class="sidebar">
-      <div class="sb-brand">
-        <a class="brand" routerLink="/">WAY<span>/</span>LO</a>
-        <div class="sb-tag">{{ 'app.subtitle' | translate }}</div>
-      </div>
+      <a class="sb-brand" routerLink="/">
+        <span class="logo-tile"><app-icon name="compass" [size]="20" [stroke]="1.9" /></span>
+        <span class="brand-txt">
+          <span class="brand-name">Waylo</span>
+          <span class="brand-tag">{{ 'app.tagline' | translate }}</span>
+        </span>
+      </a>
 
-      <nav class="sb-nav">
+      <nav class="sb-nav" [attr.aria-label]="'nav.main' | translate">
         @if (auth.isLoggedIn()) {
-          <a routerLink="/trips" routerLinkActive="on">{{ 'nav.trips' | translate }}</a>
+          <a routerLink="/trips" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: false }">
+            <app-icon name="trips" [size]="19" [stroke]="1.6" />{{ 'nav.trips' | translate }}
+          </a>
         }
-        <a routerLink="/places" routerLinkActive="on">{{ 'nav.places' | translate }}</a>
+        <a routerLink="/places" routerLinkActive="on">
+          <app-icon name="pin" [size]="19" [stroke]="1.6" />{{ 'nav.places' | translate }}
+        </a>
         @if (auth.isLoggedIn()) {
           <a routerLink="/wishlist" routerLinkActive="on">
-            {{ 'nav.wishlist' | translate }}<span class="count">{{ wishlist.savedIds().size }}</span>
+            <app-icon name="heart" [size]="19" [stroke]="1.6" />{{ 'nav.wishlist' | translate }}
+            <span class="count">{{ wishlist.savedIds().size }}</span>
           </a>
         }
       </nav>
 
-      @if (!auth.isLoggedIn()) {
-        @if (drafts.hasDraft()) {
-          <a class="sb-cta" routerLink="/preview">{{ 'nav.my_draft' | translate }}</a>
-        } @else {
-          <a class="sb-cta" routerLink="/trips/new">{{ 'nav.plan_trip' | translate }}</a>
-        }
+      @if (auth.isLoggedIn()) {
+        <a class="btn btn-primary sb-cta" routerLink="/trips/new">
+          <app-icon name="plus" [size]="18" [stroke]="2" />{{ 'trips.new' | translate }}
+        </a>
+      } @else if (drafts.hasDraft()) {
+        <a class="btn btn-primary sb-cta" routerLink="/preview">
+          <app-icon name="file" [size]="18" />{{ 'nav.my_draft' | translate }}
+        </a>
+      } @else {
+        <a class="btn btn-primary sb-cta" routerLink="/trips/new">
+          <app-icon name="plus" [size]="18" [stroke]="2" />{{ 'nav.plan_trip' | translate }}
+        </a>
       }
 
-      <div class="sb-lang">
-        <label class="kicker">{{ 'nav.language' | translate }}</label>
-        <select class="lang-select" [value]="lang.current()" (change)="onLangChange($event)">
-          @for (l of lang.langs; track l.code) {
-            <option [value]="l.code">{{ l.label }}</option>
-          }
-        </select>
-      </div>
+      <div class="sb-bottom">
+        <div class="sb-lang">
+          <label class="field-cap" for="lang-pick">{{ 'nav.language' | translate }}</label>
+          <select id="lang-pick" class="lang-select" [value]="lang.current()" (change)="onLangChange($event)">
+            @for (l of lang.langs; track l.code) {
+              <option [value]="l.code" [selected]="l.code === lang.current()">{{ l.label }}</option>
+            }
+          </select>
+        </div>
 
-      <div class="sb-user">
         @if (auth.isLoggedIn()) {
-          <a class="user-row" routerLink="/profile" routerLinkActive="on">
-            <span class="avatar">TP</span>
-            <span class="uname">{{ 'profile.title' | translate }}</span>
-          </a>
-          <button class="sb-logout" (click)="logout()">{{ 'nav.logout' | translate }}</button>
+          <div class="user-card">
+            <a class="user-link" routerLink="/profile">
+              <span class="avatar">{{ initials() }}</span>
+              <span class="user-txt">
+                <span class="uname">{{ displayName() || ('profile.title' | translate) }}</span>
+                <span class="usub">{{ 'profile.title' | translate }}</span>
+              </span>
+            </a>
+            <button type="button" class="sb-logout" (click)="logout()"
+                    [attr.aria-label]="'nav.logout' | translate" [title]="'nav.logout' | translate">
+              <app-icon name="logout" [size]="18" [stroke]="1.6" />
+            </button>
+          </div>
         } @else {
-          @if (drafts.hasDraft()) {
-            <div class="guest-hint">{{ 'nav.draft_unsaved' | translate }}</div>
-          } @else {
-            <div class="guest-hint">{{ 'nav.guest_hint' | translate }}</div>
-          }
-          <a class="sb-signin" routerLink="/login">{{ 'nav.sign_in' | translate }}</a>
+          <div class="guest-card">
+            <p class="guest-hint">
+              {{ (drafts.hasDraft() ? 'nav.draft_unsaved' : 'nav.guest_hint') | translate }}
+            </p>
+            <a class="btn btn-secondary btn-sm btn-block" routerLink="/login">
+              <app-icon name="login" [size]="17" />{{ 'nav.sign_in' | translate }}
+            </a>
+          </div>
         }
       </div>
     </aside>
 
+    <!-- Телефон: компактна шапка зверху + таб-бар знизу замість сайдбара. -->
+    <header class="topbar">
+      <a class="tb-brand" routerLink="/">
+        <span class="logo-tile sm"><app-icon name="compass" [size]="17" [stroke]="1.9" /></span>
+        <span class="brand-name">Waylo</span>
+      </a>
+      <select class="lang-select tb-lang" [value]="lang.current()" (change)="onLangChange($event)"
+              [attr.aria-label]="'nav.language' | translate">
+        @for (l of lang.langs; track l.code) {
+          <option [value]="l.code" [selected]="l.code === lang.current()">{{ l.code.toUpperCase() }}</option>
+        }
+      </select>
+    </header>
+
     <main class="main"><router-outlet /></main>
+
+    <nav class="tabbar" [attr.aria-label]="'nav.main' | translate">
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/trips" routerLinkActive="on">
+          <app-icon name="trips" [size]="21" [stroke]="1.6" /><span>{{ 'nav.trips_short' | translate }}</span>
+        </a>
+        <a routerLink="/places" routerLinkActive="on">
+          <app-icon name="pin" [size]="21" [stroke]="1.6" /><span>{{ 'nav.places' | translate }}</span>
+        </a>
+        <a routerLink="/wishlist" routerLinkActive="on">
+          <app-icon name="heart" [size]="21" [stroke]="1.6" /><span>{{ 'nav.wishlist' | translate }}</span>
+        </a>
+        <a routerLink="/profile" routerLinkActive="on">
+          <app-icon name="user" [size]="21" [stroke]="1.6" /><span>{{ 'profile.title' | translate }}</span>
+        </a>
+      } @else {
+        <a routerLink="/places" routerLinkActive="on">
+          <app-icon name="pin" [size]="21" [stroke]="1.6" /><span>{{ 'nav.places' | translate }}</span>
+        </a>
+        @if (drafts.hasDraft()) {
+          <a routerLink="/preview" routerLinkActive="on">
+            <app-icon name="file" [size]="21" [stroke]="1.6" /><span>{{ 'nav.draft_short' | translate }}</span>
+          </a>
+        } @else {
+          <a routerLink="/trips/new" routerLinkActive="on">
+            <app-icon name="plus" [size]="21" [stroke]="1.8" /><span>{{ 'nav.plan_short' | translate }}</span>
+          </a>
+        }
+        <a routerLink="/login" routerLinkActive="on">
+          <app-icon name="login" [size]="21" [stroke]="1.6" /><span>{{ 'nav.sign_in' | translate }}</span>
+        </a>
+      }
+    </nav>
   </div>
 }

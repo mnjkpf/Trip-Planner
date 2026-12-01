@@ -77,21 +77,21 @@ import { TripService } from '../core/trip.service';
     .list { display: flex; flex-direction: column; }
     .row {
       display: flex; align-items: center; gap: 10px;
-      padding: 8px 0; border-bottom: 1px solid var(--divider-soft);
+      padding: 10px 0; border-bottom: 1px solid var(--row-line);
     }
+    .row:last-child { border-bottom: 0; }
     .r-mail { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-    .you { font-size: 10px; color: var(--muted); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .you { font-size: 10px; color: var(--teal-hi); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
     .r-role { flex: none; width: 130px; }
     .r-badge {
-      flex: none; width: 130px; text-align: center; font-size: 10px;
-      text-transform: uppercase; letter-spacing: 0.05em;
-      background: var(--accent-100); color: var(--accent-800); padding: 4px 6px;
+      flex: none; width: 130px; text-align: center; font-size: 11px; font-weight: 600;
+      background: var(--purple-wash); color: var(--purple-hi); padding: 5px 8px; border-radius: 999px;
     }
     .r-del {
-      flex: none; background: none; border: 0; cursor: pointer; padding: 0 2px;
-      font-size: 11px; color: var(--muted); text-decoration: underline;
+      flex: none; background: none; border: 0; cursor: pointer; padding: 4px 6px; border-radius: 8px;
+      font-size: 12px; font-weight: 500; color: var(--text-3);
     }
-    .r-del:hover { color: #d92d20; }
+    .r-del:hover { color: var(--coral); background: var(--coral-wash); }
     .r-spacer { flex: none; width: 1px; }
 
     @media (max-width: 560px) {

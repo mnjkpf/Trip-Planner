@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Icon } from '../core/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PlanPreferences, UpdateTripRequest } from '../core/models';
 import { TripService } from '../core/trip.service';
@@ -9,17 +10,17 @@ import { PlanPreferencesEditor, fullPreferences, toEditablePreferences } from '.
 
 @Component({
   selector: 'app-trip-edit',
-  imports: [FormsModule, TranslatePipe, PlanPreferencesEditor],
+  imports: [Icon, FormsModule, TranslatePipe, PlanPreferencesEditor],
   template: `
     <div class="page">
       <div class="page-head">
         <div class="grow">
-          <button class="back" (click)="cancel()">{{ 'edit.cancel' | translate }}</button>
+          <button type="button" class="back" (click)="cancel()"><app-icon name="chevron-left" [size]="15" [stroke]="1.8" />{{ 'edit.cancel' | translate }}</button>
           <div class="kicker spc">{{ 'edit.kicker' | translate }}</div>
           <h1>{{ 'edit.title' | translate }}</h1>
         </div>
       </div>
-      <div class="section form-section">
+      <div class="form-wrap"><div class="card form-section">
         @if (loaded()) {
           @if (wasPlanned()) {
             <div class="note note-mb">{{ 'edit.replan_note' | translate }}</div>
@@ -76,12 +77,13 @@ import { PlanPreferencesEditor, fullPreferences, toEditablePreferences } from '.
         } @else {
           <p class="muted">{{ 'common.loading' | translate }}</p>
         }
-      </div>
+      </div></div>
     </div>
   `,
   styles: [`
     .spc { margin-top: 8px; }
-    .form-section { max-width: 540px; border-bottom: 0; }
+    .form-wrap { padding: 22px var(--pad-x) 36px; }
+    .form-section { max-width: 580px; padding: 22px 24px; }
     .form-grid { display: flex; flex-direction: column; gap: 16px; }
     .row { display: flex; gap: 12px; }
     .row > .field { flex: 1; min-width: 0; }

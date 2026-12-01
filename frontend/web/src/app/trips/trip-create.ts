@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Icon } from '../core/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
@@ -14,12 +15,12 @@ import { TripService } from '../core/trip.service';
 
 @Component({
   selector: 'app-trip-create',
-  imports: [FormsModule, TranslatePipe, PlanPreferencesEditor],
+  imports: [Icon, FormsModule, TranslatePipe, PlanPreferencesEditor],
   template: `
     <div class="page create-page">
       <div class="page-head">
         <div class="grow">
-          <button class="back" (click)="cancel()">{{ 'trips.to_list' | translate }}</button>
+          <button type="button" class="back" (click)="cancel()"><app-icon name="chevron-left" [size]="15" [stroke]="1.8" />{{ 'trips.to_list' | translate }}</button>
           <div class="kicker spc">{{ 'create.kicker' | translate }}</div>
           <h1>{{ 'create.title' | translate }}</h1>
         </div>
@@ -103,8 +104,8 @@ import { TripService } from '../core/trip.service';
 
             @if (error()) { <p class="error">{{ error()! | translate }}</p> }
 
-            <button class="btn btn-primary self-start" type="submit" [disabled]="loading() || !canSubmit()">
-              {{ loading() ? (phase() | translate) : ('create.submit' | translate) }}
+            <button class="btn btn-primary btn-lg self-start" type="submit" [disabled]="loading() || !canSubmit()">
+              <app-icon name="spark" [size]="17" [stroke]="2" />{{ loading() ? (phase() | translate) : ('create.submit' | translate) }}
             </button>
             <p class="hint">{{ (auth.isLoggedIn() ? 'create.hint' : 'create.hint_guest') | translate }}</p>
           </form>
@@ -112,55 +113,62 @@ import { TripService } from '../core/trip.service';
 
         <div class="split-map">
           <div #mapEl class="map-fill"></div>
-          <div class="map-hint mono">{{ 'create.map_hint' | translate }}</div>
+          <div class="map-legend map-hint"><span><app-icon name="pin" [size]="14" />{{ 'create.map_hint' | translate }}</span></div>
         </div>
       </div>
     </div>
   `,
   styles: [`
     .create-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    .spc { margin-top: 8px; }
+    .spc { margin-top: 10px; }
 
-    .split { display: flex; flex-wrap: wrap; flex: 1; min-height: 0; }
-    .split-form { flex: 1 1 360px; min-width: 300px; padding: 24px 20px; }
-    .split-map { flex: 1 1 380px; min-width: 260px; position: relative; min-height: 420px; border-left: 2px solid var(--divider); }
-    .map-fill { position: absolute; inset: 0; background: var(--surface); }
-    .map-hint {
-      position: absolute; left: 0; bottom: 0; z-index: 500;
-      background: var(--ink); color: var(--bg); font-size: 10px; letter-spacing: 0.06em;
-      text-transform: uppercase; padding: 5px 10px;
+    .split { display: flex; flex-wrap: wrap; gap: 16px; flex: 1; min-height: 0; padding: 22px var(--pad-x) 32px; }
+    .split-form { flex: 1 1 380px; min-width: 300px; max-width: 560px; padding: 22px 24px; align-self: flex-start;
+      border-radius: var(--r-card); background: var(--card); border: 1px solid var(--line); }
+    .split-form input, .split-form select { background: var(--input); }
+    .split-map {
+      flex: 1 1 380px; min-width: 260px; position: relative; min-height: 520px;
+      border-radius: var(--r-card); border: 1px solid var(--line); background: var(--map-bg); overflow: hidden;
     }
+    .map-fill { position: absolute; inset: 0; }
+    .map-hint app-icon { color: var(--purple-hi); }
 
-    .form-grid { display: flex; flex-direction: column; gap: 16px; max-width: 480px; }
+    .form-grid { display: flex; flex-direction: column; gap: 16px; }
     .row { display: flex; gap: 12px; }
     .row > .field { flex: 1; min-width: 0; }
     .self-start { align-self: flex-start; }
-    .hint { font-size: 11px; color: var(--muted); margin: 0; }
+    .hint { font-size: 11.5px; color: var(--text-3); margin: 0; }
 
     .city { position: relative; }
     .dd {
-      position: absolute; top: 100%; left: 0; right: 0; z-index: 600;
-      background: #fff; border: 2px solid var(--ink); border-top: 0;
-      max-height: 260px; overflow: auto;
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 600;
+      background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-field);
+      max-height: 260px; overflow: auto; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
-    .dd-note { padding: 10px 12px; font-size: 11px; color: var(--muted); }
+    .dd-note { padding: 10px 12px; font-size: 11px; color: var(--text-3); }
     .dd-row {
       display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
       width: 100%; text-align: left; background: transparent; border: 0;
-      border-bottom: 1px solid var(--divider-soft); padding: 9px 12px; cursor: pointer;
+      border-bottom: 1px solid var(--row-line); padding: 9px 12px; cursor: pointer;
     }
     .dd-row:last-child { border-bottom: 0; }
-    .dd-row:hover { background: var(--accent-100); }
-    .dd-name { font: 800 13px/1.2 var(--font); color: var(--ink); }
-    .dd-sub { font-size: 10px; color: var(--muted); }
+    .dd-row:hover { background: var(--purple-wash); }
+    .dd-name { font: 700 13px/1.3 var(--font-display); color: var(--text); }
+    .dd-sub { font-size: 10.5px; color: var(--text-3); }
 
     .coords {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      font-size: 11px; color: var(--muted); border-left: 2px solid var(--divider); padding-left: 10px;
+      font-size: 11px; color: var(--text-3); padding: 9px 12px; border-radius: 10px;
+      background: var(--input); border: 1px dashed var(--line-2);
     }
-    .co-dot { width: 8px; height: 8px; background: var(--accent); flex: none; }
-    .co-cc { background: var(--accent-100); color: var(--accent-800); padding: 2px 7px; font-size: 10px; }
-    .iata-chip { background: var(--ink); color: var(--bg); padding: 1px 6px; font-size: 11px; margin-right: 6px; letter-spacing: 0.04em; }
+    .co-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--purple); flex: none; box-shadow: 0 0 0 3px rgba(139, 108, 246, 0.25); }
+    .co-cc { background: var(--purple-wash); color: var(--purple-hi); padding: 2px 7px; border-radius: 999px; font-size: 10px; }
+    .iata-chip { background: var(--purple-wash); color: var(--purple-hi-2); border-radius: 6px; padding: 1px 6px; font-size: 11px; margin-right: 6px; letter-spacing: 0.04em; }
+
+    @media (max-width: 760px) {
+      .split-form { max-width: none; padding: 18px 16px; }
+      .split-map { min-height: 280px; }
+    }
   `],
 })
 export class TripCreate implements AfterViewInit, OnDestroy {

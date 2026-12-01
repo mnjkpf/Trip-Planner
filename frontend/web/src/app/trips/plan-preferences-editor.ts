@@ -124,53 +124,53 @@ const DAY_STARTS = ['08:00', '09:00', '11:00'];
     </div>
   `,
   styles: [`
-    .prefs { border: 2px solid var(--divider); }
+    .prefs { border: 1px solid var(--line); border-radius: 14px; background: var(--input); overflow: hidden; }
     .prefs-head {
       display: flex; align-items: center; gap: 10px; width: 100%;
       background: transparent; border: 0; cursor: pointer;
-      padding: 11px 12px; text-align: left;
+      padding: 12px 14px; text-align: left; color: var(--text);
     }
-    .prefs-head:hover { background: var(--accent-100); }
+    .prefs-head:hover { background: var(--hover); }
     .prefs-sign {
-      flex: none; width: 18px; height: 18px; display: grid; place-items: center;
-      background: var(--ink); color: var(--bg); font: 800 13px/1 var(--font);
+      flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px;
+      background: var(--purple-wash); color: var(--purple-hi); font: 700 14px/1 var(--font-display);
     }
-    .prefs-label { font: 800 13px/1.2 var(--font); color: var(--ink); flex: 1; }
+    .prefs-label { font: 700 13.5px/1.3 var(--font-display); color: var(--text); flex: 1; }
     .prefs-opt {
-      font-size: 10px; font-weight: 400; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 0.06em; margin-left: 8px;
+      font: 500 10px/1 var(--font); color: var(--text-3);
+      text-transform: uppercase; letter-spacing: 0.08em; margin-left: 8px;
     }
     .prefs-count {
-      flex: none; background: var(--accent); color: #fff;
-      font-size: 10px; padding: 2px 7px;
+      flex: none; background: var(--purple); color: var(--on-accent); border-radius: 999px;
+      font-size: 11px; font-weight: 700; padding: 2px 8px;
     }
 
     .prefs-body {
-      border-top: 2px solid var(--divider);
-      padding: 14px 12px; display: flex; flex-direction: column; gap: 16px;
+      border-top: 1px solid var(--line);
+      padding: 16px 14px; display: flex; flex-direction: column; gap: 18px;
     }
-    .prefs-intro { margin: 0; font-size: 11px; color: var(--muted); }
+    .prefs-intro { margin: 0; font-size: 12px; color: var(--text-3); }
 
-    .pgroup { display: flex; flex-direction: column; gap: 7px; }
+    .pgroup { display: flex; flex-direction: column; gap: 8px; }
     .plabel {
-      font: 800 10px/1 var(--font); text-transform: uppercase;
-      letter-spacing: 0.08em; color: var(--muted);
+      font: 500 10px/1 var(--font); text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--text-3);
     }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip {
-      background: transparent; border: 2px solid var(--divider); cursor: pointer;
-      padding: 6px 11px; font: 700 12px/1 var(--font); color: var(--ink);
+      background: var(--card); border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+      padding: 7px 13px; font: 500 12.5px/1 var(--font); color: var(--text-2);
+      transition: border-color .15s, background-color .15s, color .15s;
     }
-    .chip:hover { border-color: var(--ink); }
-    .chip.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-    .phint { font-size: 10px; color: var(--muted); }
+    .chip:hover { border-color: var(--line-3); color: var(--text); }
+    .chip.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); font-weight: 600; }
+    .phint { font-size: 11px; color: var(--text-3); }
 
     .prefs-reset {
       align-self: flex-start; background: transparent; border: 0; cursor: pointer;
-      padding: 0; font-size: 10px; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 0.06em; text-decoration: underline;
+      padding: 0; font: 600 12px/1.2 var(--font); color: var(--purple-hi);
     }
-    .prefs-reset:hover { color: var(--accent); }
+    .prefs-reset:hover { color: var(--purple-hi-2); }
   `],
 })
 export class PlanPreferencesEditor {

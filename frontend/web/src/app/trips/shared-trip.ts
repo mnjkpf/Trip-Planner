@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { clearOverlays, createMap, fit, loadMaps, numberedMarker, routeByRoads, routePolyline } from '../core/map';
 import { SharedTrip, SharedTripDay } from '../core/models';
+import { Icon, IconName, categoryIcon } from '../core/icon';
 import { TripService } from '../core/trip.service';
 
 /**
@@ -13,72 +14,84 @@ import { TripService } from '../core/trip.service';
  */
 @Component({
   selector: 'app-shared-trip',
-  imports: [DatePipe, TranslatePipe, RouterLink],
+  imports: [DatePipe, TranslatePipe, RouterLink, Icon],
   template: `
     @if (trip(); as t) {
       <div class="page shared">
-        <div class="sh-head">
-          <div class="sh-badge mono">{{ 'share.guest_badge' | translate }}</div>
-          <h1 class="sh-title">{{ t.title }}</h1>
-          <div class="sh-meta">
-            <span>{{ t.destinationName }}</span>
-            @if (t.destinationCountry) { <span class="sh-cc">{{ t.destinationCountry }}</span> }
-            <span class="sep">·</span>
-            <span>{{ t.startDate | date: 'd MMM' }} – {{ t.endDate | date: 'd MMM y' }}</span>
+        <header class="td-head">
+          <div class="td-head-main">
+            <span class="tag tag-teal sh-badge"><app-icon name="share" [size]="12" [stroke]="2" />{{ 'share.guest_badge' | translate }}</span>
+            <h1 class="td-title">{{ t.title }}</h1>
+            <div class="td-meta">
+              <span class="td-dest">
+                <app-icon name="pin" [size]="15" />{{ t.destinationName }}@if (t.destinationCountry) {, {{ t.destinationCountry }}}
+              </span>
+              <span class="sep-dot">·</span>
+              <span class="num">{{ t.startDate | date: 'd MMM' }} – {{ t.endDate | date: 'd MMM y' }}</span>
+            </div>
           </div>
           @if (t.days.length > 0) {
-            <div class="sh-export">
+            <div class="td-actions">
               <a class="btn btn-secondary btn-sm" [routerLink]="['/s', token, 'print']" target="_blank">
-                {{ 'export.pdf' | translate }}
+                <app-icon name="file" [size]="16" />{{ 'export.pdf' | translate }}
               </a>
             </div>
           }
-        </div>
+        </header>
 
         @if (t.days.length === 0) {
-          <div class="section"><p class="muted">{{ 'share.no_route' | translate }}</p></div>
+          <div class="td-block"><div class="card td-panel muted">{{ 'share.no_route' | translate }}</div></div>
         } @else {
-          <div class="daybar">
-            @for (d of t.days; track d.dayIndex) {
-              <button class="daytab" [class.on]="d.dayIndex === activeIndex()" (click)="pickDay(d.dayIndex)">
-                <span class="dnum">{{ d.dayIndex }}</span>
-                <span class="ddate mono">{{ d.date | date: 'd MMM' }}</span>
-              </button>
-            }
-          </div>
-
-          <div class="sh-body">
-            <div class="sh-list">
-              @if (activeDay(); as d) {
-                <div class="dstats mono">
-                  {{ d.distanceKm }} km · {{ 'edit.walk_min' | translate: { n: d.walkMinutes } }}
-                </div>
-                @for (i of d.items; track $index) {
-                  <article class="item">
-                    <div class="inum">{{ i.order }}</div>
-                    @if (i.imageUrl) {
-                      <img class="iphoto" [src]="i.imageUrl" [alt]="i.placeName"
-                           loading="lazy" (error)="hideImage($event)" />
-                    }
-                    <div class="ibody">
-                      <div class="iname">{{ i.placeName }}</div>
-                      <div class="imeta mono">
-                        @if (i.time) { <span>{{ i.time }}</span><span class="sep">·</span> }
-                        <span>{{ i.dwellMinutes }} {{ 'flights.minutes_short' | translate }}</span>
-                        @if (i.placeCategory) {
-                          <span class="sep">·</span><span>{{ 'category.' + i.placeCategory | translate }}</span>
-                        }
-                      </div>
-                      @if (i.note) { <div class="inote">{{ i.note }}</div> }
-                    </div>
-                  </article>
-                } @empty {
-                  <p class="muted">{{ 'edit.no_items' | translate }}</p>
-                }
+          <div class="day-bar">
+            <div class="day-tabs">
+              @for (d of t.days; track d.dayIndex) {
+                <button type="button" class="day-tab" [class.on]="d.dayIndex === activeIndex()" (click)="pickDay(d.dayIndex)">
+                  <span class="dt-n">{{ d.dayIndex }}</span>
+                  <span class="dt-date">{{ d.date | date: 'd MMM' }}</span>
+                </button>
               }
             </div>
-            <div class="sh-map">
-              <div #mapEl class="map-fill"></div>
+          </div>
+
+          <div class="trip-split">
+            <div class="trip-map-wrap">
+              <div #mapEl class="trip-map"></div>
+              <div class="map-legend"><span><i class="lg-line"></i>{{ 'detail.legend_route' | translate }}</span></div>
+            </div>
+            <div class="trip-day">
+              @if (activeDay(); as d) {
+                <div class="card-head">
+                  <span class="card-title dh-title">{{ 'detail.day_label' | translate }} {{ d.dayIndex }} · {{ d.date | date: 'EEEE, d MMM' }}</span>
+                  <span class="dh-stats num">{{ 'day.stats' | translate: { km: d.distanceKm, min: d.walkMinutes } }}</span>
+                </div>
+                <div class="it-list">
+                  @for (i of d.items; track $index) {
+                    <div class="it-item">
+                      <span class="it-ord">{{ i.order }}</span>
+                      <span class="it-thumb">
+                        <app-icon [name]="catIcon(i.placeCategory)" [size]="20" [stroke]="1.6" />
+                        @if (i.imageUrl) {
+                          <img [src]="i.imageUrl" [alt]="i.placeName" loading="lazy" (error)="hideImage($event)" />
+                        }
+                      </span>
+                      <div class="it-body">
+                        <div class="it-top">
+                          <span class="it-name">{{ i.placeName }}</span>
+                          @if (i.placeCategory) { <span class="tag">{{ 'category.' + i.placeCategory | translate }}</span> }
+                        </div>
+                        <div class="it-sub">
+                          @if (i.travelMinutesFromPrev) { <app-icon name="walk" [size]="13" />{{ 'edit.walk_min' | translate: { n: i.travelMinutesFromPrev } }} · }
+                          {{ i.dwellMinutes }} {{ 'flights.minutes_short' | translate }}
+                        </div>
+                        @if (i.note) { <div class="it-sub it-note">{{ i.note }}</div> }
+                      </div>
+                      @if (i.time) { <span class="it-time num">{{ i.time }}</span> }
+                    </div>
+                  } @empty {
+                    <div class="muted no-items">{{ 'edit.no_items' | translate }}</div>
+                  }
+                </div>
+              }
             </div>
           </div>
         }
@@ -103,75 +116,32 @@ import { TripService } from '../core/trip.service';
       </div>
     } @else if (error()) {
       <div class="page sh-error">
-        <div class="kicker">{{ 'share.guest_badge' | translate }}</div>
-        <h1 class="sh-title">{{ 'share.invalid_title' | translate }}</h1>
+        <div class="kicker accent">{{ 'share.guest_badge' | translate }}</div>
+        <h1>{{ 'share.invalid_title' | translate }}</h1>
         <p class="muted">{{ 'share.invalid_desc' | translate }}</p>
       </div>
     } @else {
-      <div class="page"><p class="muted">{{ 'common.loading' | translate }}</p></div>
+      <div class="page sh-error"><p class="muted">{{ 'common.loading' | translate }}</p></div>
     }
   `,
+  // Шапка, дні й маршрут — спільні класи з src/styles/_trip.scss.
   styles: [`
-    /* router-outlet підставляє САМ хост компонента як flex-дитину .auth-main,
-       а той — flex-рядок (для залогінених це .main із flex-direction: column, де
-       дитина тягнеться сама). Без цього хост стискався до ширини тексту, і мапа
-       перелітала під список замість того, щоб стати праворуч. */
-    :host { display: flex; flex: 1 1 auto; min-width: 0; min-height: 100vh; }
+    :host { display: flex; flex: 1 1 auto; min-width: 0; }
     .shared { display: flex; flex-direction: column; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; }
-    .sh-head { padding: 24px 20px 16px; border-bottom: 2px solid var(--divider); }
-    .sh-badge {
-      display: inline-block; background: var(--ink); color: var(--bg);
-      font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px;
-    }
-    .sh-title { margin: 10px 0 6px; }
-    .sh-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
-    .sh-meta .sep { opacity: 0.4; }
-    .sh-cc { background: var(--accent-100); color: var(--accent-800); padding: 2px 7px; font-size: 10px; }
-    .sh-export { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-
-    .daybar { display: flex; overflow-x: auto; border-bottom: 2px solid var(--divider); }
-    .daytab {
-      display: flex; flex-direction: column; gap: 3px; align-items: flex-start;
-      background: transparent; border: 0; border-right: 2px solid var(--divider);
-      padding: 10px 16px; cursor: pointer; flex: none;
-    }
-    .daytab.on { background: var(--accent); }
-    .daytab.on .dnum, .daytab.on .ddate { color: #fff; }
-    .dnum { font: 800 15px/1 var(--font); color: var(--ink); }
-    .ddate { font-size: 10px; color: var(--muted); text-transform: uppercase; }
-
-    .sh-body { display: flex; flex-wrap: wrap; flex: 1; min-height: 0; }
-    .sh-list { flex: 1 1 340px; min-width: 280px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
-    .sh-map { flex: 1 1 380px; min-width: 260px; position: relative; min-height: 420px; border-left: 2px solid var(--divider); }
-    .map-fill { position: absolute; inset: 0; background: var(--surface); }
-
-    .dstats { font-size: 11px; color: var(--muted); }
-    .item { display: flex; gap: 12px; border: 2px solid var(--divider); padding: 10px 12px; }
-    .inum {
-      flex: none; width: 24px; height: 24px; display: grid; place-items: center;
-      background: var(--accent); color: #fff; font: 800 12px/1 var(--font);
-    }
-    .iphoto { width: 52px; height: 52px; flex: none; object-fit: cover; border: 1px solid var(--divider); }
-    .ibody { min-width: 0; }
-    .iname { font: 800 14px/1.25 var(--font); color: var(--ink); }
-    .imeta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 3px; }
-    .imeta .sep { opacity: 0.4; }
-    .inote { font-size: 12px; color: var(--muted); margin-top: 5px; }
-
-    .sh-photos { padding: 16px 20px 24px; border-top: 2px solid var(--divider); display: flex; flex-direction: column; gap: 10px; }
-    .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-    .sh-photo { position: relative; border: 2px solid var(--divider); background: var(--surface); text-decoration: none; }
+    .sh-badge { padding: 5px 11px; }
+    .sh-photos { padding: 0 var(--pad-x) 32px; display: flex; flex-direction: column; gap: 12px; }
+    .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .sh-photo { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); text-decoration: none; }
     .sh-photo img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
     .sh-photo-cap {
-      position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 7px;
-      background: rgba(14, 14, 26, 0.72); color: #fff; font-size: 11px;
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 9px;
+      background: var(--overlay); color: var(--text); font-size: 11px;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     @media (max-width: 560px) {
       .sh-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
     }
-
-    .sh-error { padding: 40px 20px; }
+    .sh-error { padding: 40px var(--pad-x); }
   `],
 })
 export class SharedTripView implements OnDestroy {
@@ -216,6 +186,10 @@ export class SharedTripView implements OnDestroy {
   ngOnDestroy(): void {
     clearOverlays(this.overlays);
     this.overlays = [];
+  }
+
+  catIcon(c: string | null): IconName {
+    return categoryIcon(c);
   }
 
   /** Зовнішнє посилання могло протухнути — тоді просто ховаємо картинку. */
@@ -276,7 +250,7 @@ export class SharedTripView implements OnDestroy {
         new google.maps.Polyline({
           map: this.map,
           path,
-          strokeColor: '#4318d9',
+          strokeColor: '#8b6cf6',
           strokeOpacity: 0.9,
           strokeWeight: 4,
         }),

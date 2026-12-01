@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { Icon } from '../core/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TripPhoto, Trip } from '../core/models';
 import { TripService } from '../core/trip.service';
@@ -25,7 +26,7 @@ const MAX_AT_ONCE = 10;
 
 @Component({
   selector: 'app-trip-photos',
-  imports: [DatePipe, TranslatePipe],
+  imports: [Icon, DatePipe, TranslatePipe],
   template: `
     <div class="ph-wrap">
       @if (canEdit()) {
@@ -33,8 +34,8 @@ const MAX_AT_ONCE = 10;
           <div class="ph-controls">
             <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
                    (change)="pick($event)" />
-            <button class="btn btn-primary btn-sm" (click)="fileInput.click()" [disabled]="busy()">
-              {{ busy() ? ('photos.uploading' | translate) : ('photos.add' | translate) }}
+            <button class="btn btn-primary" (click)="fileInput.click()" [disabled]="busy()">
+              <app-icon name="camera" [size]="17" />{{ busy() ? ('photos.uploading' | translate) : ('photos.add' | translate) }}
             </button>
             @if (places().length > 0) {
               <label class="ph-place">
@@ -111,44 +112,44 @@ const MAX_AT_ONCE = 10;
   `,
   host: { '(document:keydown)': 'onKey($event)' },
   styles: [`
-    .ph-wrap { padding: 16px 28px 24px; display: flex; flex-direction: column; gap: 18px; }
+    .ph-wrap { padding: 22px var(--pad-x) 32px; display: flex; flex-direction: column; gap: 18px; }
     .ph-upload { display: flex; flex-direction: column; gap: 8px; }
-    .ph-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .ph-place { display: flex; flex-direction: column; gap: 3px; }
-    .ph-place select { min-height: 32px; font-size: 13px; max-width: 320px; }
-    .ph-hint { margin: 0; font-size: 12px; }
+    .ph-controls { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+    .ph-place { display: flex; flex-direction: column; gap: 7px; }
+    .ph-place select { min-height: 38px; font-size: 13px; max-width: 320px; }
+    .ph-hint { margin: 0; font-size: 12px; color: var(--text-3); }
     .ph-error { margin: 0; }
-    .ph-empty { font-size: 14px; }
+    .ph-empty { font-size: 14px; color: var(--text-2); padding: 28px; border: 1px dashed var(--line-2); border-radius: var(--r-card); text-align: center; }
 
     .ph-task { display: flex; align-items: center; gap: 10px; font-size: 12px; }
     .ph-task-name { flex: 0 1 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ph-task-err { color: #b91c1c; font-weight: 600; }
-    .ph-bar { flex: 1 1 120px; height: 6px; background: var(--divider); overflow: hidden; }
-    .ph-bar-fill { display: block; height: 100%; background: var(--accent); transition: width 0.15s linear; }
+    .ph-task-err { color: var(--coral); font-weight: 600; }
+    .ph-bar { flex: 1 1 120px; height: 6px; border-radius: 999px; background: var(--input); overflow: hidden; }
+    .ph-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.15s linear; }
 
     .ph-group { display: flex; flex-direction: column; gap: 8px; }
     .ph-group-head { display: flex; align-items: center; gap: 8px; }
-    .ph-count { background: var(--accent-100); color: var(--accent-800); padding: 2px 6px; font-size: 10px; }
-    .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-    .ph-cell { position: relative; margin: 0; border: 2px solid var(--divider); background: var(--surface); }
+    .ph-count { background: var(--purple-wash); color: var(--purple-hi); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .ph-cell { position: relative; margin: 0; border: 1px solid var(--line); background: var(--card); border-radius: 14px; overflow: hidden; }
     .ph-cell img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; cursor: zoom-in; }
-    .ph-cell figcaption { padding: 6px 8px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--divider-soft); }
+    .ph-cell figcaption { padding: 7px 10px; font-size: 11.5px; color: var(--text-2); border-top: 1px solid var(--line); }
     .ph-pending { display: grid; place-items: center; aspect-ratio: 1 / 1; background: var(--surface-2); }
     .ph-del {
       position: absolute; top: 4px; right: 4px; width: 26px; height: 26px;
-      border: 1px solid var(--divider); background: rgba(255, 255, 255, 0.9);
-      cursor: pointer; font-size: 12px; line-height: 1; color: var(--ink);
+      border: 1px solid var(--line-2); border-radius: 8px; background: var(--overlay);
+      cursor: pointer; font-size: 12px; line-height: 1; color: var(--text);
     }
-    .ph-del:hover { border-color: #dc2626; color: #b91c1c; }
+    .ph-del:hover { border-color: var(--coral); color: var(--coral); }
 
     .ph-box {
-      position: fixed; inset: 0; z-index: 50; background: rgba(14, 14, 26, 0.92);
+      position: fixed; inset: 0; z-index: 50; background: rgba(10, 8, 16, 0.94);
       display: flex; align-items: center; justify-content: center; padding: 24px;
     }
     .ph-box img { max-width: min(96vw, 1400px); max-height: 82vh; object-fit: contain; }
     .ph-nav {
       position: absolute; top: 50%; transform: translateY(-50%);
-      width: 44px; height: 64px; border: 0; background: rgba(255, 255, 255, 0.12);
+      width: 44px; height: 64px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.1);
       color: #fff; font-size: 30px; line-height: 1; cursor: pointer;
     }
     .ph-nav.prev { left: 8px; }
@@ -156,9 +157,9 @@ const MAX_AT_ONCE = 10;
     .ph-box-meta {
       position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px;
       display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
-      background: rgba(14, 14, 26, 0.75); color: #fff; font-size: 13px;
+      background: var(--overlay); color: var(--text); font-size: 13px;
     }
-    .ph-box-place { font-weight: 800; }
+    .ph-box-place { font-weight: 700; font-family: var(--font-display); }
 
     @media (max-width: 560px) {
       .ph-wrap { padding: 14px 16px 20px; }

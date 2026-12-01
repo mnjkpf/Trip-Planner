@@ -25,140 +25,159 @@ import {
   WishlistItem,
 } from '../core/models';
 import { preferenceChipKeys } from './plan-preferences-editor';
+import { Icon, IconName, categoryIcon } from '../core/icon';
+import { PluralPipe } from '../core/plural.pipe';
+
+type TabKey = 'route' | 'hotels' | 'flights' | 'budget' | 'photos';
 
 @Component({
   selector: 'app-trip-detail',
-  imports: [DatePipe, RouterLink, TripHotels, TripFlights, TripBudget, TripMembers, TripPhotos, TranslatePipe],
+  imports: [DatePipe, RouterLink, TripHotels, TripFlights, TripBudget, TripMembers, TripPhotos, TranslatePipe, Icon, PluralPipe],
   template: `
     @if (trip(); as t) {
       <div class="page">
-        <div class="d-head">
-          <div class="grow">
-            <a class="back" routerLink="/trips">{{ 'detail.back_to_trips' | translate }}</a>
-            <h1 class="d-title">{{ t.title }}</h1>
-            <div class="d-meta">
-              <span>{{ t.destinationName }}</span>
-              <span class="sep">·</span>
-              <span>{{ t.startDate | date: 'd MMM' }} – {{ t.endDate | date: 'd MMM y' }}</span>
-              <span class="tag" [class]="'st-' + t.status">{{ statusLabel(t.status) }}</span>
+        <header class="td-head">
+          <div class="td-head-main">
+            <a class="back" routerLink="/trips">
+              <app-icon name="chevron-left" [size]="15" [stroke]="1.8" />{{ 'detail.back_to_trips' | translate }}
+            </a>
+            <h1 class="td-title">{{ t.title }}</h1>
+            <div class="td-meta">
+              <span class="td-dest">
+                <app-icon name="pin" [size]="15" />{{ t.destinationName }}@if (t.destinationCountry) {, {{ t.destinationCountry }}}
+              </span>
+              <span class="sep-dot">·</span>
+              <span class="num">{{ t.startDate | date: 'd MMM' }} – {{ t.endDate | date: 'd MMM y' }}</span>
+              <span class="tag status" [class]="'tag status st-' + t.status">{{ statusLabel(t.status) }}</span>
             </div>
             @if (prefChips().length > 0) {
-              <div class="d-prefs" [title]="'prefs.title' | translate">
+              <div class="td-prefs" [title]="'prefs.title' | translate">
                 @for (c of prefChips(); track $index) {
-                  <span class="d-pref">{{ c | translate }}</span>
+                  <span class="chip-ro">{{ c | translate }}</span>
                 }
               </div>
             }
           </div>
-          <div class="d-actions">
+          <div class="td-actions">
             @if (t.status === 'PLANNED') {
               <a class="btn btn-secondary btn-sm" [routerLink]="['/trips', t.id, 'print']" target="_blank">
-                {{ 'export.pdf' | translate }}
+                <app-icon name="file" [size]="16" />{{ 'export.pdf' | translate }}
               </a>
               @if (canEdit()) {
-                <button class="btn btn-secondary btn-sm" (click)="toggleShare()">{{ 'share.btn' | translate }}</button>
+                <button type="button" class="btn btn-secondary btn-sm" [class.is-on]="sharePanel()" (click)="toggleShare()">
+                  <app-icon name="share" [size]="16" />{{ 'share.btn' | translate }}
+                </button>
               }
             }
             @if (t.status !== 'PLANNING' && canEdit()) {
-              <a class="btn btn-secondary btn-sm" [routerLink]="['/trips', t.id, 'edit']">{{ 'detail.edit_btn' | translate }}</a>
+              <a class="btn btn-secondary btn-sm" [routerLink]="['/trips', t.id, 'edit']">
+                <app-icon name="edit" [size]="16" />{{ 'detail.edit_btn' | translate }}
+              </a>
             }
             @if (isOwner()) {
-              <button class="btn btn-secondary btn-sm" (click)="membersOpen.set(!membersOpen())">
-                {{ 'members.btn' | translate }}
+              <button type="button" class="btn btn-secondary btn-sm" [class.is-on]="membersOpen()" (click)="membersOpen.set(!membersOpen())">
+                <app-icon name="users" [size]="16" />{{ 'members.btn' | translate }}
               </button>
             } @else {
-              <span class="role-chip">{{ 'members.role_' + role().toLowerCase() | translate }}</span>
+              <span class="tag tag-accent role-chip">{{ 'members.role_' + role().toLowerCase() | translate }}</span>
             }
             @if (isOwner() && !confirmingDelete()) {
-              <button class="btn btn-danger btn-sm" (click)="confirmingDelete.set(true)">{{ 'detail.delete_btn' | translate }}</button>
-            } @else {
-              <span class="confirm">
+              <button type="button" class="btn btn-danger btn-sm btn-icon" (click)="confirmingDelete.set(true)"
+                      [title]="'detail.delete_btn' | translate" [attr.aria-label]="'detail.delete_btn' | translate">
+                <app-icon name="trash" [size]="17" />
+              </button>
+            } @else if (isOwner()) {
+              <span class="td-confirm">
                 {{ 'detail.confirm_delete' | translate }}
-                <button class="btn btn-danger btn-sm" (click)="remove()" [disabled]="deleting()">{{ deleting() ? '…' : ('common.yes' | translate) }}</button>
-                <button class="btn btn-secondary btn-sm" (click)="confirmingDelete.set(false)" [disabled]="deleting()">{{ 'common.no' | translate }}</button>
+                <button type="button" class="btn btn-danger btn-xs" (click)="remove()" [disabled]="deleting()">{{ deleting() ? '…' : ('common.yes' | translate) }}</button>
+                <button type="button" class="btn btn-secondary btn-xs" (click)="confirmingDelete.set(false)" [disabled]="deleting()">{{ 'common.no' | translate }}</button>
               </span>
             }
           </div>
-        </div>
+        </header>
 
         @if (membersOpen() || !isOwner()) {
-          <div class="section members-sec">
-            <app-trip-members [trip]="t" (left)="onLeft()" />
+          <div class="td-block">
+            <div class="card td-panel"><app-trip-members [trip]="t" (left)="onLeft()" /></div>
           </div>
         }
 
         @if (sharePanel()) {
-          <div class="section share-sec">
-            <div class="kicker">{{ 'share.title' | translate }}</div>
-            @if (shareLink(); as link) {
-              <p class="muted share-desc">{{ 'share.desc' | translate }}</p>
-              <div class="share-row">
-                <input class="share-url mono" readonly [value]="shareUrl(link)" (focus)="selectAll($event)" />
-                <button class="btn btn-secondary btn-sm" (click)="copyShare(link)">
-                  {{ copied() ? ('share.copied' | translate) : ('share.copy' | translate) }}
+          <div class="td-block">
+            <div class="card td-panel td-share">
+              <div class="kicker">{{ 'share.title' | translate }}</div>
+              @if (shareLink(); as link) {
+                <p class="muted td-share-desc">{{ 'share.desc' | translate }}</p>
+                <div class="td-share-row">
+                  <input class="share-url mono" readonly [value]="shareUrl(link)" (focus)="selectAll($event)" />
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="copyShare(link)">
+                    <app-icon [name]="copied() ? 'check' : 'link'" [size]="16" />
+                    {{ copied() ? ('share.copied' | translate) : ('share.copy' | translate) }}
+                  </button>
+                  <button type="button" class="btn btn-danger btn-sm" (click)="revokeShare()" [disabled]="shareBusy()">
+                    {{ 'share.revoke' | translate }}
+                  </button>
+                </div>
+              } @else {
+                <p class="muted td-share-desc">{{ 'share.empty' | translate }}</p>
+                <button type="button" class="btn btn-primary btn-sm" (click)="createShare()" [disabled]="shareBusy()">
+                  <app-icon name="link" [size]="16" />{{ shareBusy() ? '…' : ('share.create' | translate) }}
                 </button>
-                <button class="btn btn-danger btn-sm" (click)="revokeShare()" [disabled]="shareBusy()">
-                  {{ 'share.revoke' | translate }}
-                </button>
-              </div>
-            } @else {
-              <p class="muted share-desc">{{ 'share.empty' | translate }}</p>
-              <button class="btn btn-primary btn-sm" (click)="createShare()" [disabled]="shareBusy()">
-                {{ shareBusy() ? '…' : ('share.create' | translate) }}
-              </button>
-            }
+              }
+            </div>
           </div>
         }
 
         @if (t.status !== 'PLANNED') {
-          <div class="section plan-panel">
-            <h3>{{ 'detail.not_planned_title' | translate }}</h3>
-            <p class="muted plan-body">
-              {{ 'detail.not_planned_desc' | translate }}
-              
-            </p>
-            <button class="btn btn-primary" (click)="plan()" [disabled]="planning() || !canEdit()">
-              {{ planning() ? ('detail.planning' | translate) : ('detail.plan_btn' | translate) }}
-            </button>
-            @if (planning()) {
-              <div class="plan-run"><span class="spinner"></span><span class="mono">{{ 'detail.plan_pipeline' | translate }}</span></div>
-            }
+          <div class="td-block">
+            <div class="card td-plan">
+              <span class="stat-ic"><app-icon name="spark" [size]="19" [stroke]="2" /></span>
+              <div class="td-plan-body">
+                <h3>{{ 'detail.not_planned_title' | translate }}</h3>
+                <p class="muted">{{ 'detail.not_planned_desc' | translate }}</p>
+                @if (planning()) {
+                  <div class="td-plan-run"><span class="spinner"></span><span class="mono">{{ 'detail.plan_pipeline' | translate }}</span></div>
+                }
+              </div>
+              <button type="button" class="btn btn-primary" (click)="plan()" [disabled]="planning() || !canEdit()">
+                <app-icon name="spark" [size]="17" [stroke]="2" />
+                {{ planning() ? ('detail.planning' | translate) : ('detail.plan_btn' | translate) }}
+              </button>
+            </div>
           </div>
         }
 
-        @if (error()) { <div class="section err-sec"><p class="error">{{ error()! | translate }}</p></div> }
+        @if (error()) { <div class="td-block"><p class="error">{{ error()! | translate }}</p></div> }
 
         @if (ctx(); as c) {
-          <div class="ctx-strip">
-            <div class="ctx-season">
-              <div class="kicker">{{ 'detail.season' | translate }}</div>
-              <div class="ctx-name">{{ seasonLabel(c.season) }}</div>
-              @if (climateHint(c); as hint) { <div class="ctx-hint">{{ hint }}</div> }
-            </div>
-            <div class="ctx-days">
-              @for (d of c.days; track d.date) {
-                <div class="ctx-day" [class.warn]="(d.precipitationMm ?? 0) > 0">
-                  <div class="kicker">{{ d.date | date: 'd MMM' }}</div>
-                  @if (d.tempMaxC != null) {
-                    <div class="ctx-temp">{{ d.tempMinC }}° / {{ d.tempMaxC }}°</div>
-                  } @else { <div class="ctx-temp muted">{{ 'detail.only_season' | translate }}</div> }
-                  @if ((d.precipitationMm ?? 0) > 0) { <div class="ctx-rain">{{ 'detail.rain' | translate }} {{ d.precipitationMm }} mm</div> }
-                </div>
-              }
+          <div class="td-block">
+            <div class="card wx-strip">
+              <div class="wx-season">
+                <div class="kicker">{{ 'detail.season' | translate }}</div>
+                <div class="wx-season-name">{{ seasonLabel(c.season) }}</div>
+                @if (climateHint(c); as hint) { <div class="wx-hint">{{ hint }}</div> }
+              </div>
+              <div class="wx-days">
+                @for (d of c.days; track d.date) {
+                  <div class="wx-day" [class.rain]="(d.precipitationMm ?? 0) > 0">
+                    <div class="kicker">{{ d.date | date: 'd MMM' }}</div>
+                    @if (d.tempMaxC != null) {
+                      <div class="wx-temp num">{{ d.tempMinC }}° / {{ d.tempMaxC }}°</div>
+                    } @else { <div class="wx-temp muted">{{ 'detail.only_season' | translate }}</div> }
+                    @if ((d.precipitationMm ?? 0) > 0) { <div class="wx-rain">{{ 'detail.rain' | translate }} {{ d.precipitationMm }} mm</div> }
+                  </div>
+                }
+              </div>
             </div>
           </div>
         }
 
         @if (weatherAlerts().length > 0) {
           <!-- Лише порада: маршрут не змінюється, рішення за людиною. -->
-          <div class="wx-sec">
-            <div class="wx-head">
-              <span class="kicker">{{ 'weather.title' | translate }}</span>
-              <span class="wx-note">{{ 'weather.only_advice' | translate }}</span>
-            </div>
-            @for (a of weatherAlerts(); track a.id) {
+          @for (a of weatherAlerts(); track a.id) {
+            <div class="td-block">
               <div class="wx-alert" [class.heavy]="a.level === 'HEAVY_RAIN'">
-                <span class="wx-icon" aria-hidden="true">☂</span>
+                <span class="wx-ic"><app-icon name="umbrella" [size]="18" /></span>
                 <div class="wx-body">
                   <div class="wx-title">
                     {{ (a.level === 'HEAVY_RAIN' ? 'weather.heavy_rain_on' : 'weather.rain_on') | translate: { day: a.dayIndex, date: (a.date | date: 'dd.MM'), mm: a.precipitationMm } }}
@@ -167,135 +186,139 @@ import { preferenceChipKeys } from './plan-preferences-editor';
                     <div class="wx-text">{{ 'weather.outdoor_plan' | translate: { places: a.outdoorPlaces.join(', ') } }}</div>
                   }
                   @if (a.swapDate) {
-                    <div class="wx-text wx-swap">
+                    <div class="wx-text">
                       {{ 'weather.swap_hint' | translate: { day: a.swapDayIndex, date: (a.swapDate | date: 'dd.MM'), mm: a.swapPrecipitationMm } }}
                     </div>
                   } @else {
                     <div class="wx-text">{{ 'weather.no_swap' | translate }}</div>
                   }
+                  <div class="wx-note">{{ 'weather.only_advice' | translate }}</div>
                 </div>
                 <div class="wx-actions">
-                  <button class="btn btn-ghost btn-sm" (click)="showDay(a)">{{ 'weather.show_day' | translate }}</button>
-                  <button class="btn btn-ghost btn-sm" (click)="dismissAlert(a)" [disabled]="dismissing() === a.id">
+                  <button type="button" class="btn btn-xs wx-show" (click)="showDay(a)">{{ 'weather.show_day' | translate }}</button>
+                  <button type="button" class="btn btn-xs wx-dismiss" (click)="dismissAlert(a)" [disabled]="dismissing() === a.id">
                     {{ 'weather.dismiss' | translate }}
                   </button>
                 </div>
               </div>
-            }
-          </div>
+            </div>
+          }
         }
 
-        @if (trip()) {
-          <div class="section-soft tab-bar">
-            <button class="tab" [class.on]="tab() === 'route'" (click)="tab.set('route')">
-              {{ 'tabs.route' | translate }}
+        <nav class="td-tabs" role="tablist">
+          @for (tb of tabs; track tb.key) {
+            <button type="button" role="tab" class="td-tab" [class.on]="tab() === tb.key"
+                    [attr.aria-selected]="tab() === tb.key" (click)="tab.set(tb.key)">
+              {{ tb.label | translate }}
             </button>
-            <button class="tab" [class.on]="tab() === 'hotels'" (click)="tab.set('hotels')">
-              {{ 'tabs.hotels' | translate }}
-            </button>
-            <button class="tab" [class.on]="tab() === 'flights'" (click)="tab.set('flights')">
-              {{ 'tabs.flights' | translate }}
-            </button>
-            <button class="tab" [class.on]="tab() === 'budget'" (click)="tab.set('budget')">
-              {{ 'tabs.budget' | translate }}
-            </button>
-            <button class="tab" [class.on]="tab() === 'photos'" (click)="tab.set('photos')">
-              {{ 'tabs.photos' | translate }}
-            </button>
-          </div>
-        }
+          }
+        </nav>
 
-        @if (tab() === 'hotels' && trip(); as t) {
+        @if (tab() === 'hotels') {
           <app-trip-hotels [trip]="t" (addToBudget)="saveExpense($event)" />
         }
 
-        @if (tab() === 'flights' && trip(); as t) {
+        @if (tab() === 'flights') {
           <app-trip-flights [trip]="t" (addToBudget)="saveExpense($event)" />
         }
 
-        @if (tab() === 'budget' && trip(); as t) {
+        @if (tab() === 'budget') {
           <app-trip-budget [trip]="t" />
         }
 
-        @if (tab() === 'photos' && trip(); as t) {
+        @if (tab() === 'photos') {
           <app-trip-photos [trip]="t" [canEdit]="canEdit()" [places]="photoPlaces()" [version]="photoVersion()" />
         }
 
         @if (tab() === 'route' && itinerary(); as it) {
-          <div class="section-soft day-bar">
+          <div class="day-bar">
             <div class="day-tabs">
               @for (d of it.days; track d.dayIndex) {
-                <button class="day-tab" [class.on]="openDay() === d.dayIndex"
+                <button type="button" class="day-tab" [class.on]="openDay() === d.dayIndex" [class.rain]="alertDates().has(d.date)"
+                        [attr.aria-current]="openDay() === d.dayIndex ? 'true' : null"
                         (click)="openDay.set(d.dayIndex)"
                         (dragover)="edit() && onDragOver($event)"
                         (drop)="edit() && onDropTab(d.dayIndex, $event)">
-                  <span class="dt-n">{{ d.dayIndex }}@if (alertDates().has(d.date)) {<span class="dt-rain" [title]="'weather.day_mark' | translate">☂</span>}</span>
+                  <span class="dt-n">{{ d.dayIndex }}@if (alertDates().has(d.date)) {<app-icon name="umbrella" [size]="13" [stroke]="2" [title]="'weather.day_mark' | translate" />}</span>
                   <span class="dt-date">{{ d.date | date: 'd MMM' }}</span>
                 </button>
               }
             </div>
             @if (canEdit()) {
-              <button class="btn btn-secondary btn-sm edit-toggle" (click)="toggleEdit()">
+              <button type="button" class="btn btn-sm" [class.btn-primary]="edit()" [class.btn-secondary]="!edit()" (click)="toggleEdit()">
+                <app-icon [name]="edit() ? 'check' : 'edit'" [size]="16" />
                 {{ edit() ? ('edit.toggle_done' | translate) : ('edit.toggle_edit' | translate) }}
               </button>
             }
           </div>
 
           <div class="trip-split">
-            <div class="trip-map-wrap"><div #mapEl class="trip-map"></div></div>
+            <div class="trip-map-wrap">
+              <div #mapEl class="trip-map"></div>
+              <div class="map-legend"><span><i class="lg-line"></i>{{ 'detail.legend_route' | translate }}</span></div>
+            </div>
             <div class="trip-day">
               @if (activeDay(); as day) {
-                <div class="day-head">
-                  <span class="dh-title">{{ 'detail.day_label' | translate }} {{ day.dayIndex }} · {{ day.date | date: 'EEEE, d MMM' }}</span>
-                  @if (day.items.length) { <span class="dh-stats mono">{{ 'day.stats' | translate: {km: day.distanceKm, min: day.walkMinutes} }}</span> }
+                <div class="card-head">
+                  <span class="card-title dh-title">{{ 'detail.day_label' | translate }} {{ day.dayIndex }} · {{ day.date | date: 'EEEE, d MMM' }}</span>
+                  @if (day.items.length) { <span class="dh-stats num">{{ 'day.stats' | translate: {km: day.distanceKm, min: day.walkMinutes} }}</span> }
                 </div>
 
-                @if (day.items.length === 0) {
-                  <div class="muted no-items">{{ 'edit.no_items' | translate }}@if (edit()) { {{ 'edit.add_hint' | translate }} }</div>
-                } @else {
-                  @for (item of day.items; track item.id) {
-                    <div class="trip-item" [class.locked]="item.locked"
-                         (dragover)="edit() && onDragOver($event)"
-                         (drop)="edit() && onDropItem(item, $event)">
-                      @if (edit()) {
-                        <span class="drag-handle" draggable="true" (dragstart)="onDragStart(item, $event)" [title]="'edit.drag' | translate">⠿</span>
-                      }
-                      <span class="ti-ord">{{ item.order }}</span>
-                      @if (item.imageUrl) {
-                        <!-- Фото місця з каталогу. Падіння завантаження ховаємо:
-                             зовнішні посилання з часом протухають. -->
-                        <img class="ti-photo" [src]="item.imageUrl" [alt]="item.placeName"
-                             loading="lazy" (error)="hideImage($event)" />
-                      }
-                      <div class="ti-body">
-                        <div class="ti-top">
-                          <span class="ti-name">{{ item.placeName }}</span>
-                          @if (item.placeCategory) { <span class="tag tag-accent-2">{{ catLabel(item.placeCategory) | translate }}</span> }
-                          @if (item.locked) { <span class="lock-badge" [title]="'edit.pinned' | translate">🔒</span> }
-                        </div>
-                        @if (item.travelMinutesFromPrev) { <div class="ti-travel mono">↳ {{ 'edit.walk_min' | translate: {n: item.travelMinutesFromPrev} }}</div> }
+                <div class="it-list">
+                  @if (day.items.length === 0) {
+                    <div class="muted no-items">{{ 'edit.no_items' | translate }}@if (edit()) { {{ 'edit.add_hint' | translate }} }</div>
+                  } @else {
+                    @for (item of day.items; track item.id) {
+                      <div class="it-item" [class.locked]="item.locked" [class.editing]="edit()"
+                           (dragover)="edit() && onDragOver($event)"
+                           (drop)="edit() && onDropItem(item, $event)">
                         @if (edit()) {
-                          <div class="ti-edit">
-                            <input type="time" class="ti-in ti-time-in" [value]="item.time ?? ''" (change)="setTime(item, $event)" />
-                            <input class="ti-in ti-note-in" [placeholder]="'edit.note_hint' | translate" [value]="item.note ?? ''" (change)="setNote(item, $event)" />
-                            <button class="icon-btn" [class.on]="item.locked" (click)="toggleLock(item)" [title]="'edit.pin' | translate">🔒</button>
-                            <button class="icon-btn" (click)="moveWithin(item, -1)" [disabled]="item.order === 1" [title]="'edit.move_up' | translate">↑</button>
-                            <button class="icon-btn" (click)="moveWithin(item, 1)" [disabled]="item.order === day.items.length" [title]="'edit.move_down' | translate">↓</button>
-                            <button class="icon-btn danger" (click)="removeItem(item)" [title]="'edit.remove' | translate">✕</button>
-                          </div>
+                          <span class="drag-handle" draggable="true" (dragstart)="onDragStart(item, $event)" [title]="'edit.drag' | translate">
+                            <app-icon name="drag" [size]="16" />
+                          </span>
                         }
+                        <span class="it-ord">{{ item.order }}</span>
+                        <span class="it-thumb">
+                          <app-icon [name]="catIcon(item.placeCategory)" [size]="20" [stroke]="1.6" />
+                          @if (item.imageUrl) {
+                            <!-- Фото місця з каталогу. Падіння завантаження ховаємо:
+                                 зовнішні посилання з часом протухають. -->
+                            <img [src]="item.imageUrl" [alt]="item.placeName" loading="lazy" (error)="hideImage($event)" />
+                          }
+                        </span>
+                        <div class="it-body">
+                          <div class="it-top">
+                            <span class="it-name">{{ item.placeName }}</span>
+                            @if (item.placeCategory) { <span class="tag">{{ catLabel(item.placeCategory) | translate }}</span> }
+                            @if (item.locked) { <span class="tag lock-tag"><app-icon name="lock" [size]="11" [stroke]="2" />{{ 'edit.pinned' | translate }}</span> }
+                          </div>
+                          @if (item.travelMinutesFromPrev) {
+                            <div class="it-sub"><app-icon name="walk" [size]="13" />{{ 'edit.walk_min' | translate: {n: item.travelMinutesFromPrev} }}</div>
+                          }
+                          @if (item.note && !edit()) { <div class="it-sub it-note">{{ item.note }}</div> }
+                          @if (edit()) {
+                            <div class="it-edit">
+                              <input type="time" class="it-in it-time-in" [value]="item.time ?? ''" (change)="setTime(item, $event)" />
+                              <input class="it-in it-note-in" [placeholder]="'edit.note_hint' | translate" [value]="item.note ?? ''" (change)="setNote(item, $event)" />
+                              <button type="button" class="icon-btn" [class.on]="item.locked" (click)="toggleLock(item)" [title]="'edit.pin' | translate"><app-icon name="lock" [size]="15" /></button>
+                              <button type="button" class="icon-btn" (click)="moveWithin(item, -1)" [disabled]="item.order === 1" [title]="'edit.move_up' | translate"><app-icon name="arrow-up" [size]="15" /></button>
+                              <button type="button" class="icon-btn" (click)="moveWithin(item, 1)" [disabled]="item.order === day.items.length" [title]="'edit.move_down' | translate"><app-icon name="arrow-down" [size]="15" /></button>
+                              <button type="button" class="icon-btn danger" (click)="removeItem(item)" [title]="'edit.remove' | translate"><app-icon name="trash" [size]="15" /></button>
+                            </div>
+                          }
+                        </div>
+                        @if (item.time) { <span class="it-time num">{{ item.time }}</span> }
                       </div>
-                      @if (item.time) { <span class="ti-time mono">{{ item.time }}</span> }
-                    </div>
+                    }
                   }
-                }
+                </div>
 
                 @if (edit()) {
                   <div class="add-panel">
                     <div class="add-head">
                       <span class="kicker">{{ 'edit.add_to_day' | translate: {n: openDay()} }}</span>
                       @if (day.items.length > 1) {
-                        <button class="btn btn-ghost btn-sm" (click)="optimize()">{{ 'edit.optimize_btn' | translate }}</button>
+                        <button type="button" class="btn btn-ghost btn-xs" (click)="optimize()"><app-icon name="wand" [size]="15" />{{ 'edit.optimize_btn' | translate }}</button>
                       }
                     </div>
                     @if (addCandidates().length === 0) {
@@ -304,10 +327,19 @@ import { preferenceChipKeys } from './plan-preferences-editor';
                       @for (w of addCandidates(); track w.placeId) {
                         <div class="add-row">
                           <span class="aw-name">{{ w.placeName }}</span>
-                          <button class="btn btn-secondary btn-sm" (click)="addFromWishlist(w)">{{ 'edit.add_btn' | translate: {n: openDay()} }}</button>
+                          <button type="button" class="btn btn-secondary btn-xs" (click)="addFromWishlist(w)">
+                            <app-icon name="plus" [size]="15" [stroke]="2" />{{ 'edit.add_btn' | translate: {n: openDay()} }}
+                          </button>
                         </div>
                       }
                     }
+                  </div>
+                } @else if (canEdit() && addCandidates().length > 0) {
+                  <div class="day-foot">
+                    <span>{{ 'edit.wishlist_hint' | plural: addCandidates().length }}</span>
+                    <button type="button" class="btn btn-secondary btn-xs" (click)="toggleEdit()">
+                      <app-icon name="plus" [size]="15" [stroke]="2" />{{ 'edit.add_btn' | translate: {n: openDay()} }}
+                    </button>
                   </div>
                 }
               }
@@ -315,139 +347,15 @@ import { preferenceChipKeys } from './plan-preferences-editor';
           </div>
         }
       </div>
+    } @else if (error()) {
+      <div class="td-block"><p class="error">{{ error()! | translate }}</p></div>
     } @else {
-      <div class="section"><p class="muted">{{ 'common.loading' | translate }}</p></div>
+      <div class="td-block"><p class="muted">{{ 'common.loading' | translate }}</p></div>
     }
   `,
+  // Основні стилі сторінки — у src/styles/_trip.scss (спільні з публічним маршрутом).
   styles: [`
-    .d-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; padding: 20px 28px 16px; border-bottom: 2px solid var(--divider); }
-    .d-title { margin: 8px 0 6px; }
-    .d-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
-    /* До пʼяти кнопок у шапці — на вузькому екрані вони мають лягати рядами,
-       а не вилазити за край. */
-    @media (max-width: 560px) {
-      .d-head { flex-direction: column; align-items: stretch; }
-      .d-actions { flex-wrap: wrap; }
-      .d-actions .btn, .d-actions a.btn { flex: 1 1 auto; justify-content: center; }
-      .share-row { flex-direction: column; align-items: stretch; }
-      .share-url { flex: 1 1 auto; }
-    }
-
-    .role-chip {
-      align-self: center; background: var(--accent-100); color: var(--accent-800);
-      font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 8px;
-    }
-    .members-sec { display: block; }
-    .share-sec { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-    .share-desc { margin: 0; font-size: 12px; }
-    .share-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; width: 100%; }
-    .share-url {
-      flex: 1 1 320px; min-width: 220px; font-size: 12px;
-      border: 2px solid var(--divider); padding: 7px 10px; background: var(--surface); color: var(--ink);
-    }
-    .d-prefs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .d-pref {
-      background: var(--accent-100); color: var(--accent-800);
-      font: 700 11px/1 var(--font); padding: 4px 8px;
-    }
-    .d-meta .sep { opacity: 0.4; }
-    .d-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .confirm { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-
-    .plan-panel { background: var(--surface-2); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-    .plan-panel h3 { margin: 0; }
-    .plan-body { max-width: 56ch; margin: 0; font-size: 13px; }
-    .plan-run { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
-    .err-sec { border-bottom: 0; padding-top: 14px; padding-bottom: 0; }
-
-    .ctx-strip { display: flex; flex-wrap: wrap; align-items: stretch; border-bottom: 2px solid var(--divider); }
-    .ctx-season { padding: 14px 28px; border-right: 1px solid var(--divider-soft); min-width: 180px; }
-    .ctx-name { font: 800 17px/1.2 var(--font); margin-top: 4px; }
-    .ctx-hint { font-size: 11px; color: var(--muted); margin-top: 3px; max-width: 24ch; line-height: 1.45; }
-    .ctx-days { display: flex; flex-wrap: wrap; flex: 1; }
-    .ctx-day { padding: 14px 20px; border-right: 1px solid var(--divider-soft); min-width: 110px; }
-    .ctx-day.warn { background: var(--lime); }
-    .ctx-temp { font: 800 17px/1.2 var(--font); margin-top: 4px; }
-    .ctx-rain { font-size: 11px; color: var(--accent-700); margin-top: 3px; font-weight: 600; }
-
-    .day-bar { padding: 0 28px; display: flex; align-items: stretch; gap: 14px; flex-wrap: wrap; }
-    .day-tabs { display: flex; flex-wrap: wrap; margin-right: auto; }
-    .day-tab { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; background: transparent; border: 0; border-right: 1px solid var(--divider-soft); padding: 12px 18px; cursor: pointer; color: var(--ink); }
-    .day-tab:hover:not(.on) { background: rgba(14, 14, 26, 0.05); }
-    .day-tab.on { background: var(--accent); color: var(--bg); }
-    .dt-n { font: 800 15px/1 var(--font); }
-    .dt-date { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
-    .edit-toggle { align-self: center; }
-
-    .trip-split { display: flex; flex-wrap: wrap; flex: 1; min-height: 0; }
-    .trip-map-wrap { flex: 1 1 300px; min-width: 240px; position: relative; min-height: 400px; }
-    .trip-map { position: absolute; inset: 0; background: var(--surface); }
-    .trip-day { flex: 1 1 360px; min-width: 300px; border-left: 2px solid var(--divider); display: flex; flex-direction: column; }
-    .day-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--divider-soft); }
-    .dh-title { font: 800 15px/1.2 var(--font); text-transform: capitalize; }
-    .dh-stats { font-size: 11px; color: var(--accent-700); }
-    .no-items { padding: 16px 20px; font-size: 14px; }
-
-    .trip-item { display: flex; gap: 12px; align-items: flex-start; padding: 13px 20px; border-bottom: 1px solid var(--divider-soft); }
-    .trip-item.locked { background: color-mix(in srgb, var(--lime) 22%, transparent); }
-    .drag-handle { cursor: grab; color: var(--muted-2); font-size: 15px; line-height: 26px; user-select: none; }
-    .ti-ord { width: 26px; height: 26px; flex: none; background: var(--accent); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font: 800 12px/1 var(--font); }
-    .ti-photo { width: 56px; height: 56px; flex: none; object-fit: cover; border: 1px solid var(--divider); background: var(--surface-2); }
-    .ti-body { flex: 1; min-width: 0; }
-    .ti-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-    .ti-name { font: 800 15px/1.25 var(--font); }
-    .lock-badge { font-size: 11px; }
-    .ti-travel { font-size: 11px; color: var(--muted); margin-top: 3px; }
-    .ti-time { font-size: 12px; color: var(--ink); flex: none; }
-
-    .ti-edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
-    .ti-in { min-height: 30px; padding: 4px 8px; font-size: 13px; }
-    .ti-time-in { width: 108px; flex: none; }
-    .ti-note-in { flex: 1 1 120px; min-width: 100px; }
-    .icon-btn { width: 30px; height: 30px; flex: none; border: 1px solid var(--divider); background: #fff; cursor: pointer; font-size: 13px; line-height: 1; color: var(--ink); }
-    .icon-btn:hover:not(:disabled) { border-color: var(--accent); }
-    .icon-btn:disabled { opacity: 0.4; cursor: default; }
-    .icon-btn.on { background: var(--lime); border-color: var(--divider); }
-    .icon-btn.danger:hover { border-color: #dc2626; color: #b91c1c; }
-
-    .add-panel { border-top: 2px solid var(--divider); padding: 14px 20px; display: flex; flex-direction: column; gap: 8px; background: var(--surface-2); }
-    .add-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .add-empty { font-size: 13px; }
-    .add-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .aw-name { font-weight: 600; font-size: 14px; }
-
-    .wx-sec {
-      display: flex; flex-direction: column; gap: 10px; padding: 14px 28px;
-      border-bottom: 2px solid var(--divider);
-      background: color-mix(in srgb, var(--lime) 30%, transparent);
-    }
-    .wx-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
-    .wx-note { font-size: 11px; color: var(--muted); }
-    .wx-alert {
-      display: flex; gap: 12px; align-items: flex-start;
-      background: var(--surface); border: 2px solid var(--divider); padding: 12px 14px;
-    }
-    .wx-alert.heavy { border-color: var(--accent); }
-    .wx-icon { font-size: 20px; line-height: 1.1; color: var(--accent-700); flex: none; }
-    .wx-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-    .wx-title { font: 800 14px/1.3 var(--font); }
-    .wx-text { font-size: 13px; line-height: 1.45; color: var(--ink); }
-    .wx-swap { font-weight: 600; color: var(--accent-800); }
-    .wx-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
-    .dt-rain { font-size: 11px; margin-left: 4px; }
-    @media (max-width: 560px) {
-      .wx-sec { padding: 12px 16px; }
-      .wx-alert { flex-wrap: wrap; }
-      .wx-actions { flex-direction: row; width: 100%; }
-      .wx-actions .btn { flex: 1 1 auto; justify-content: center; }
-    }
-
-    .tab-bar { display: flex; gap: 0; padding: 0 28px; border-bottom: 2px solid var(--divider); }
-    .tab { background: transparent; border: 0; padding: 14px 24px;
-      font: 800 13px/1 var(--font); letter-spacing: 0.04em; text-transform: uppercase;
-      color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
-    .tab:hover { color: var(--ink); }
-    .tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+    :host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   `],
 })
 export class TripDetail implements OnDestroy {
@@ -463,7 +371,14 @@ export class TripDetail implements OnDestroy {
   /** Вибрані фільтри планування — чипами «тільки читати» у шапці. */
   prefChips = computed(() => preferenceChipKeys(this.trip()?.preferences));
   itinerary = signal<Itinerary | null>(null);
-  tab = signal<'route' | 'hotels' | 'flights' | 'budget' | 'photos'>('route');
+  tab = signal<TabKey>('route');
+  readonly tabs: { key: TabKey; label: string }[] = [
+    { key: 'route', label: 'tabs.route' },
+    { key: 'hotels', label: 'tabs.hotels' },
+    { key: 'flights', label: 'tabs.flights' },
+    { key: 'budget', label: 'tabs.budget' },
+    { key: 'photos', label: 'tabs.photos' },
+  ];
   ctx = signal<TravelContext | null>(null);
   planning = signal(false);
   sharePanel = signal(false);
@@ -531,6 +446,10 @@ export class TripDetail implements OnDestroy {
   /** Зовнішнє фото не завантажилось — прибираємо, щоб не світити «битою» іконкою. */
   hideImage(ev: Event): void {
     (ev.target as HTMLImageElement).style.display = 'none';
+  }
+
+  catIcon(c: string | null): IconName {
+    return categoryIcon(c);
   }
 
   catLabel(c: string): string {
@@ -656,8 +575,8 @@ export class TripDetail implements OnDestroy {
         new google.maps.Polyline({
           map: this.map,
           path,
-          strokeColor: '#4318d9',
-          strokeOpacity: 0.9,
+          strokeColor: '#8b6cf6',
+          strokeOpacity: 0.95,
           strokeWeight: 4,
         }),
       );

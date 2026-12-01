@@ -4,6 +4,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CURRENCIES, currencyForCountry } from '../core/currencies';
+import { Icon } from '../core/icon';
+import { PluralPipe } from '../core/plural.pipe';
 import { Budget, Expense, ExpenseCategory, Trip } from '../core/models';
 import { TripService } from '../core/trip.service';
 
@@ -17,221 +19,245 @@ const CATEGORIES: ExpenseCategory[] = [
   'OTHER',
 ];
 
-/** Витрати одного дня (або «на всю подорож», коли date === null). */
-interface ExpenseGroup {
-  date: string | null;
-  expenses: Expense[];
-}
-
 /**
  * Таб «Бюджет». Усі зміни повертають ціле зведення з бекенда, тож локально
  * нічого не перераховуємо — один сигнал budget() і є єдиною правдою.
  */
 @Component({
   selector: 'app-trip-budget',
-  imports: [FormsModule, DatePipe, DecimalPipe, TranslatePipe],
+  imports: [FormsModule, DatePipe, DecimalPipe, TranslatePipe, Icon, PluralPipe],
   template: `
     @if (budget(); as b) {
-      <div class="budget">
-        <!-- план і прогрес -->
-        <section class="plan">
-          <div class="plan-form">
-            <div class="field">
-              <label>{{ 'budget.planned' | translate }}</label>
+      <div class="bd">
+        <div class="bd-top">
+          <!-- план і прогрес -->
+          <section class="card bd-plan">
+            <div class="bd-plan-head">
+              <span class="kicker">{{ 'budget.planned' | translate }}</span>
+              @if (b.plannedAmount !== null && !editingPlan()) {
+                <span class="bd-links">
+                  <button type="button" class="link-btn" (click)="editingPlan.set(true)" [disabled]="busy()">{{ 'budget.edit_plan' | translate }}</button>
+                  <button type="button" class="link-btn" (click)="clearPlan()" [disabled]="busy()">{{ 'budget.clear_plan' | translate }}</button>
+                </span>
+              }
+            </div>
+
+            @if (b.plannedAmount !== null && b.spent !== null && !editingPlan()) {
+              <div class="bd-big">
+                <span class="bd-amount num">{{ b.spent | number: '1.0-0' }} {{ sym(b.plannedCurrency) }}</span>
+                <span class="bd-of num">{{ 'budget.of' | translate }} {{ b.plannedAmount | number: '1.0-0' }} {{ sym(b.plannedCurrency) }}</span>
+              </div>
+              <div class="bar" [class.over]="over()"><div class="bar-fill" [style.width.%]="progress()"></div></div>
+              <div class="bd-legend">
+                @if (over()) {
+                  <span class="bd-rest over">{{ 'budget.over_by' | translate }} {{ -(b.remaining ?? 0) | number: '1.0-2' }} {{ sym(b.plannedCurrency) }}</span>
+                } @else {
+                  <span class="bd-rest"><app-icon name="check" [size]="15" [stroke]="2.2" />{{ 'budget.left' | translate }} {{ b.remaining | number: '1.0-2' }} {{ sym(b.plannedCurrency) }}</span>
+                }
+                <span class="bd-pct num">{{ 'budget.spent_pct' | translate: { p: spentPct() } }} · {{ 'budget.records' | plural: b.expenses.length }}</span>
+              </div>
+            } @else {
+              <p class="bd-hint">{{ 'budget.set_plan_hint' | translate }}</p>
               <div class="plan-inputs">
-                <input type="number" min="0" step="10" [(ngModel)]="planAmount" name="planAmount" />
-                <select class="cur" [(ngModel)]="planCurrency" name="planCurrency">
+                <input type="number" min="0" step="10" [(ngModel)]="planAmount" name="planAmount" [placeholder]="'budget.amount' | translate" />
+                <select class="cur" [(ngModel)]="planCurrency" name="planCurrency" [attr.aria-label]="'budget.currency' | translate">
                   @for (c of currencies; track c.code) {
                     <option [value]="c.code">{{ c.code }} {{ c.symbol }}</option>
                   }
                 </select>
-                <button class="btn btn-secondary btn-sm" (click)="savePlan()" [disabled]="busy()">
+                <button type="button" class="btn btn-primary btn-sm" (click)="savePlan()" [disabled]="busy() || planAmount === null">
                   {{ 'common.save' | translate }}
                 </button>
                 @if (b.plannedAmount !== null) {
-                  <button class="btn-link" (click)="clearPlan()" [disabled]="busy()">
-                    {{ 'budget.clear_plan' | translate }}
-                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="editingPlan.set(false)">{{ 'common.cancel' | translate }}</button>
                 }
               </div>
-            </div>
-          </div>
+            }
 
-          @if (b.plannedAmount !== null && b.spent !== null) {
-            <div class="bar-wrap">
-              <div class="bar" [class.over]="over()">
-                <div class="bar-fill" [style.width.%]="progress()"></div>
-              </div>
-              <div class="bar-legend">
-                <span class="spent">
-                  {{ b.spent | number: '1.0-2' }} {{ b.plannedCurrency }}
-                  <span class="muted">{{ 'budget.of' | translate }} {{ b.plannedAmount | number: '1.0-2' }}</span>
-                </span>
-                <span class="rest" [class.over]="over()">
-                  @if (over()) {
-                    {{ 'budget.over_by' | translate }} {{ -(b.remaining ?? 0) | number: '1.0-2' }} {{ b.plannedCurrency }}
-                  } @else {
-                    {{ 'budget.left' | translate }} {{ b.remaining | number: '1.0-2' }} {{ b.plannedCurrency }}
+            @if (otherTotals().length > 0) {
+              <div class="bd-others">
+                <div class="kicker">{{ 'budget.other_currencies' | translate }}</div>
+                <div class="mono bd-others-list">
+                  @for (t of otherTotals(); track t.currency; let last = $last) {
+                    {{ t.amount | number: '1.0-2' }} {{ t.currency }}@if (!last) { · }
                   }
-                </span>
-              </div>
-            </div>
-          }
-
-          @if (otherTotals().length > 0) {
-            <div class="others">
-              <span class="others-label">{{ 'budget.other_currencies' | translate }}</span>
-              @for (t of otherTotals(); track t.currency) {
-                <span class="o-chip mono">{{ t.amount | number: '1.0-2' }} {{ t.currency }}</span>
-              }
-            </div>
-          }
-        </section>
-
-        <!-- розбивка по категоріях -->
-        @if (b.byCategory.length > 0) {
-          <section class="cats">
-            <div class="kicker">{{ 'budget.by_category' | translate }}</div>
-            @for (c of b.byCategory; track c.category + c.currency) {
-              <div class="cat-row">
-                <span class="cat-name">{{ 'budget.cat_' + c.category.toLowerCase() | translate }}</span>
-                <span class="cat-bar">
-                  <span class="cat-fill" [style.width.%]="catShare(c.amount, c.currency)"></span>
-                </span>
-                <span class="cat-sum mono">{{ c.amount | number: '1.0-2' }} {{ c.currency }}</span>
+                </div>
               </div>
             }
           </section>
-        }
+
+          <!-- розбивка по категоріях -->
+          <section class="card bd-cats">
+            <div class="kicker">{{ 'budget.by_category' | translate }}</div>
+            @for (c of b.byCategory; track c.category + c.currency; let i = $index) {
+              <div class="cat-row">
+                <div class="cat-line">
+                  <span class="cat-name">{{ 'budget.cat_' + c.category.toLowerCase() | translate }}</span>
+                  <span class="cat-sum num">{{ c.amount | number: '1.0-2' }} {{ sym(c.currency) }}</span>
+                </div>
+                <span class="cat-bar"><span class="cat-fill" [class.teal]="i > 1" [style.width.%]="catWidth(c.amount, c.currency)"></span></span>
+              </div>
+            } @empty {
+              <p class="bd-hint">{{ 'budget.empty' | translate }}</p>
+            }
+          </section>
+        </div>
 
         <!-- додати витрату -->
-        <section class="add">
-          <div class="kicker">{{ 'budget.add' | translate }}</div>
-          <div class="add-grid">
-            <select [(ngModel)]="form.category" name="category">
+        <section class="card bd-add" [attr.aria-label]="'budget.add' | translate">
+          <div class="field f-title">
+            <label class="field-cap" for="bd-title">{{ 'budget.title' | translate }}</label>
+            <input id="bd-title" [(ngModel)]="form.title" name="title" (keydown.enter)="add()" />
+          </div>
+          <div class="field f-amount">
+            <label class="field-cap" for="bd-amount">{{ 'budget.amount' | translate }}</label>
+            <div class="amount-pair">
+              <input id="bd-amount" type="number" min="0" step="1" placeholder="0" [(ngModel)]="form.amount" name="amount" (keydown.enter)="add()" />
+              <select class="cur" [(ngModel)]="form.currency" name="currency" [attr.aria-label]="'budget.currency' | translate">
+                @for (c of currencies; track c.code) {
+                  <option [value]="c.code">{{ c.code }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="field f-cat">
+            <label class="field-cap" for="bd-cat">{{ 'budget.category' | translate }}</label>
+            <select id="bd-cat" [(ngModel)]="form.category" name="category">
               @for (c of categories; track c) {
                 <option [value]="c">{{ 'budget.cat_' + c.toLowerCase() | translate }}</option>
               }
             </select>
-            <input [placeholder]="'budget.title' | translate" [(ngModel)]="form.title" name="title" />
-            <input type="number" min="0" step="1" [placeholder]="'budget.amount' | translate"
-                   [(ngModel)]="form.amount" name="amount" />
-            <select class="cur" [(ngModel)]="form.currency" name="currency">
-              @for (c of currencies; track c.code) {
-                <option [value]="c.code">{{ c.code }} {{ c.symbol }}</option>
+          </div>
+          <div class="field f-day">
+            <label class="field-cap" for="bd-day">{{ 'budget.day' | translate }}</label>
+            <select id="bd-day" [(ngModel)]="form.spentOn" name="spentOn">
+              <option value="">{{ 'budget.whole_trip' | translate }}</option>
+              @for (d of tripDays(); track d.date) {
+                <option [value]="d.date">{{ 'detail.day_label' | translate }} {{ d.index }} · {{ d.date | date: 'd MMM' }}</option>
               }
             </select>
-            <input type="date" [(ngModel)]="form.spentOn" name="spentOn" [min]="trip().startDate" [max]="trip().endDate" />
-            <button class="btn btn-primary btn-sm" (click)="add()" [disabled]="busy() || !canAdd()">
-              {{ 'common.add' | translate }}
-            </button>
           </div>
-          <p class="hint">{{ 'budget.day_hint' | translate }}</p>
+          <button type="button" class="btn btn-primary f-btn" (click)="add()" [disabled]="busy() || !canAdd()">
+            <app-icon name="plus" [size]="17" [stroke]="2" />{{ 'common.add' | translate }}
+          </button>
         </section>
 
         @if (error()) { <p class="error">{{ error()! | translate }}</p> }
 
         <!-- список витрат -->
-        @if (b.expenses.length === 0) {
-          <p class="muted empty">{{ 'budget.empty' | translate }}</p>
-        } @else {
-          @for (g of groups(); track g.date ?? 'trip') {
-            <section class="group">
-              <div class="g-head">
-                @if (g.date) {
-                  {{ g.date | date: 'EEEE, d MMM' }}
-                } @else {
-                  {{ 'budget.whole_trip' | translate }}
-                }
-              </div>
-              @for (e of g.expenses; track e.id) {
-                <div class="row">
-                  <span class="r-cat">{{ 'budget.cat_' + e.category.toLowerCase() | translate }}</span>
-                  <span class="r-title">{{ e.title }}@if (e.note) { <span class="r-note">{{ e.note }}</span> }</span>
-                  <span class="r-sum mono">{{ e.amount | number: '1.0-2' }} {{ e.currency }}</span>
-                  <button class="r-del" (click)="remove(e)" [disabled]="busy()" [title]="'common.delete' | translate">×</button>
-                </div>
-              }
-            </section>
+        <section class="card bd-list">
+          <div class="card-head">
+            <span class="card-title">{{ 'budget.expenses' | translate }}</span>
+            <span class="bd-count">{{ 'budget.records' | plural: b.expenses.length }}</span>
+          </div>
+          @if (b.expenses.length === 0) {
+            <p class="bd-hint bd-empty">{{ 'budget.empty' | translate }}</p>
+          } @else {
+            <div class="tbl-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>{{ 'budget.title' | translate }}</th>
+                    <th>{{ 'budget.category' | translate }}</th>
+                    <th class="c-day">{{ 'budget.day' | translate }}</th>
+                    <th class="r">{{ 'budget.amount' | translate }}</th>
+                    <th class="c-del"><span class="sr-only">{{ 'common.delete' | translate }}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of b.expenses; track e.id) {
+                    <tr>
+                      <td class="e-title">{{ e.title }}@if (e.note) { <span class="e-note">{{ e.note }}</span> }</td>
+                      <td><span class="tag" [class.tag-teal]="!purpleCat(e.category)">{{ 'budget.cat_' + e.category.toLowerCase() | translate }}</span></td>
+                      <td class="c-day muted">
+                        @if (e.spentOn) { {{ 'detail.day_label' | translate }} {{ dayIndex(e.spentOn) }} · {{ e.spentOn | date: 'd MMM' }} }
+                        @else { {{ 'budget.whole_trip' | translate }} }
+                      </td>
+                      <td class="r e-sum num">{{ e.amount | number: '1.0-2' }} {{ sym(e.currency) }}</td>
+                      <td class="c-del">
+                        <button type="button" class="icon-btn danger" (click)="remove(e)" [disabled]="busy()"
+                                [title]="'common.delete' | translate" [attr.aria-label]="'common.delete' | translate">
+                          <app-icon name="trash" [size]="15" />
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
-        }
+        </section>
       </div>
     } @else if (error()) {
-      <p class="error">{{ error()! | translate }}</p>
+      <p class="error bd-msg">{{ error()! | translate }}</p>
     } @else {
-      <p class="muted">{{ 'common.loading' | translate }}</p>
+      <p class="muted bd-msg">{{ 'common.loading' | translate }}</p>
     }
   `,
   styles: [`
-    .budget { display: flex; flex-direction: column; gap: 22px; padding: 18px 20px; }
-
+    .bd { display: flex; flex-direction: column; gap: 16px; padding: 22px var(--pad-x) 32px; }
+    .bd-msg { padding: 22px var(--pad-x); }
+    .bd-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .bd-plan, .bd-cats { padding: 22px 24px; }
+    .bd-plan-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .bd-links { display: inline-flex; gap: 14px; }
+    .link-btn { background: none; border: 0; padding: 0; cursor: pointer; font: 600 12px/1.2 var(--font); color: var(--purple-hi); }
+    .link-btn:hover { color: var(--purple-hi-2); }
+    .bd-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 12px 0 16px; }
+    .bd-amount { font: 800 40px/1.05 var(--font-display); letter-spacing: -0.03em; }
+    .bd-of { font-size: 14px; color: var(--text-3); }
+    .bar { height: 10px; border-radius: 999px; background: var(--input); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--purple); transition: width .3s; }
+    .bar.over .bar-fill { background: var(--coral); }
+    .bd-legend { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 12.5px; }
+    .bd-rest { display: inline-flex; align-items: center; gap: 6px; color: var(--teal-hi); font-weight: 600; }
+    .bd-rest.over { color: var(--coral); }
+    .bd-pct { color: var(--text-3); }
+    .bd-hint { margin: 10px 0 12px; font-size: 13px; color: var(--text-2); }
     .plan-inputs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .plan-inputs input { width: 140px; }
-    .plan-inputs .cur { width: 96px; }
-    .btn-link {
-      background: none; border: 0; padding: 0; cursor: pointer; font-size: 11px;
-      color: var(--muted); text-decoration: underline;
-    }
-    .btn-link:hover { color: var(--accent); }
+    .plan-inputs input { width: 150px; }
+    .cur { width: 104px; }
+    .bd-others { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .bd-others-list { margin-top: 8px; font-size: 12px; color: var(--text-2); }
 
-    .bar-wrap { margin-top: 14px; }
-    .bar { height: 10px; background: var(--surface); border: 2px solid var(--ink); }
-    .bar-fill { height: 100%; background: var(--accent); }
-    .bar.over .bar-fill { background: #d92d20; }
-    .bar-legend { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; }
-    .spent { font-weight: 700; }
-    .rest { color: var(--muted); }
-    .rest.over { color: #d92d20; font-weight: 700; }
+    .cat-row { margin-top: 14px; }
+    .cat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; margin-bottom: 7px; }
+    .cat-name { font-weight: 500; }
+    .cat-sum { color: var(--text-2); }
+    .cat-bar { display: block; height: 6px; border-radius: 999px; background: var(--input); overflow: hidden; }
+    .cat-fill { display: block; height: 100%; border-radius: 999px; background: var(--purple); }
+    .cat-fill.teal { background: var(--teal); }
 
-    .others { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-    .others-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-    .o-chip { background: var(--accent-100); color: var(--accent-800); padding: 2px 7px; font-size: 11px; }
+    .bd-add { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 18px 20px; }
+    .bd-add .field { gap: 8px; min-width: 0; }
+    .bd-add input, .bd-add select { width: 100%; min-width: 0; }
+    .f-title { flex: 2 1 200px; }
+    .f-amount { flex: 1.3 1 190px; }
+    .f-cat { flex: 1 1 150px; }
+    .f-day { flex: 1.2 1 190px; }
+    .amount-pair { display: flex; gap: 6px; }
+    .amount-pair input { flex: 1; min-width: 70px; }
+    .amount-pair .cur { width: 88px; flex: none; }
+    .amount-pair input { width: auto; }
+    .f-btn { flex: none; }
 
-    .cat-row { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
-    .cat-name { flex: 0 0 120px; font-size: 12px; }
-    .cat-bar { flex: 1; height: 8px; background: var(--surface); border: 1px solid var(--divider); min-width: 60px; }
-    .cat-fill { display: block; height: 100%; background: var(--accent); }
-    .cat-sum { flex: none; font-size: 11px; color: var(--muted); }
+    .bd-list { overflow: hidden; }
+    .bd-count { font-size: 12px; color: var(--text-3); }
+    .bd-empty { padding: 0 20px 16px; }
+    .tbl-wrap { overflow-x: auto; }
+    .e-title { font-weight: 500; }
+    .e-note { display: block; font-size: 11.5px; font-weight: 400; color: var(--text-3); }
+    .e-sum { font-weight: 700; white-space: nowrap; }
+    .c-day { white-space: nowrap; }
+    .c-del { width: 1%; padding-left: 0 !important; }
+    tr .icon-btn { opacity: 0.55; }
+    tr:hover .icon-btn { opacity: 1; }
 
-    .add-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .add-grid input, .add-grid select { flex: 0 1 auto; }
-    .add-grid input[type='number'] { width: 110px; }
-    .add-grid .cur { width: 96px; }
-    .hint { font-size: 11px; color: var(--muted); margin: 6px 0 0; }
-
-    .group { border-top: 2px solid var(--divider); padding-top: 10px; }
-    .g-head {
-      font: 800 10px/1 var(--font); text-transform: uppercase;
-      letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px;
-    }
-    .row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--divider-soft); }
-    .r-cat {
-      flex: 0 0 96px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
-      color: var(--accent-800); background: var(--accent-100); padding: 3px 6px; text-align: center;
-    }
-    .r-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
-    .r-note { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
-    .r-sum { flex: none; font-size: 13px; font-weight: 700; }
-    .r-del {
-      flex: none; background: none; border: 0; cursor: pointer;
-      font-size: 18px; line-height: 1; color: var(--muted); padding: 0 4px;
-    }
-    .r-del:hover { color: #d92d20; }
-    .empty { padding: 4px 0; }
-
-    /* На телефоні фіксовані 96px під категорію й числа праворуч стискають
-       назву до пари літер — краще віддати назві весь рядок. */
+    @media (max-width: 900px) { .bd-top { grid-template-columns: 1fr; } }
     @media (max-width: 560px) {
-      .budget { padding: 14px 14px; }
-      .row { flex-wrap: wrap; gap: 6px; }
-      .r-cat { order: 1; flex: 0 0 auto; }
-      .r-sum { order: 2; margin-left: auto; }
-      .r-del { order: 3; }
-      .r-title { order: 4; flex: 1 0 100%; }
-      .cat-name { flex: 0 0 86px; font-size: 11px; }
-      .add-grid > * { flex: 1 1 100%; }
-      .add-grid input[type='number'], .add-grid .cur { flex: 1 1 calc(50% - 4px); width: auto; }
-      .plan-inputs input, .plan-inputs .cur { flex: 1 1 calc(50% - 4px); width: auto; }
+      .bd-add .field, .f-btn { flex: 1 1 100%; }
+      .c-day { display: none; }
+      .bd-amount { font-size: 32px; }
     }
   `],
 })
@@ -244,6 +270,8 @@ export class TripBudget implements OnInit {
 
   budget = signal<Budget | null>(null);
   busy = signal(false);
+  /** Показати форму плану поверх уже заданого бюджету. */
+  editingPlan = signal(false);
   private currencyTouched = false;
   error = signal<string | null>(null);
 
@@ -257,23 +285,27 @@ export class TripBudget implements OnInit {
     spentOn: '',
   };
 
-  /** Витрати «на всю подорож» ідуть окремою групою попереду — так їх віддає бекенд. */
-  groups = computed<ExpenseGroup[]>(() => {
-    const expenses = this.budget()?.expenses ?? [];
-    const out: ExpenseGroup[] = [];
-    for (const e of expenses) {
-      const last = out[out.length - 1];
-      if (last && last.date === e.spentOn) last.expenses.push(e);
-      else out.push({ date: e.spentOn, expenses: [e] });
+  /** Дні поїздки для селекта «День» у формі витрати. */
+  tripDays = computed<{ index: number; date: string }[]>(() => {
+    const t = this.trip();
+    const out: { index: number; date: string }[] = [];
+    const start = toLocalDate(t.startDate);
+    const end = toLocalDate(t.endDate);
+    for (let d = new Date(start), i = 1; d <= end && i <= 60; d.setDate(d.getDate() + 1), i++) {
+      out.push({ index: i, date: isoDay(d) });
     }
     return out;
   });
 
-  progress = computed(() => {
+  spentPct = computed(() => Math.round(this.progressRaw()));
+
+  private progressRaw = computed(() => {
     const b = this.budget();
     if (!b || !b.plannedAmount || b.spent === null) return 0;
-    return Math.min((b.spent / b.plannedAmount) * 100, 100);
+    return (b.spent / b.plannedAmount) * 100;
   });
+
+  progress = computed(() => Math.min(this.progressRaw(), 100));
 
   over = computed(() => (this.budget()?.remaining ?? 0) < 0);
 
@@ -304,10 +336,31 @@ export class TripBudget implements OnInit {
       && /^[a-zA-Z]{3}$/.test(this.form.currency.trim());
   }
 
-  /** Частка категорії від усіх витрат У ТІЙ САМІЙ валюті — інакше бар брехав би. */
-  catShare(amount: number, currency: string): number {
-    const total = this.budget()?.totals.find((t) => t.currency === currency)?.amount ?? 0;
-    return total > 0 ? (amount / total) * 100 : 0;
+  /**
+   * Довжина бару категорії — відносно найбільшої категорії У ТІЙ САМІЙ валюті:
+   * порівнювати євро з гривнями бар не має права.
+   */
+  catWidth(amount: number, currency: string): number {
+    const max = Math.max(0, ...(this.budget()?.byCategory ?? [])
+      .filter((c) => c.currency === currency).map((c) => c.amount));
+    return max > 0 ? (amount / max) * 100 : 0;
+  }
+
+  /** Житло й переліт — фіолетові, решта — бірюзові (як у дизайні). */
+  purpleCat(c: ExpenseCategory): boolean {
+    return c === 'HOTEL' || c === 'FLIGHT';
+  }
+
+  /** Символ валюти замість коду, якщо він є в довіднику. */
+  sym(code: string | null): string {
+    if (!code) return '';
+    return CURRENCIES.find((c) => c.code === code)?.symbol ?? code;
+  }
+
+  /** Номер дня поїздки для дати витрати. */
+  dayIndex(date: string): number {
+    const ms = toLocalDate(date).getTime() - toLocalDate(this.trip().startDate).getTime();
+    return Math.round(ms / 86400000) + 1;
   }
 
   savePlan(): void {
@@ -318,6 +371,7 @@ export class TripBudget implements OnInit {
         amount,
         currency: this.planCurrency.trim() || this.budget()?.plannedCurrency || null,
       }),
+      () => this.editingPlan.set(false),
     );
   }
 
@@ -385,4 +439,14 @@ export class TripBudget implements OnInit {
       this.currencyTouched = true;
     }
   }
+}
+
+function toLocalDate(iso: string): Date {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function isoDay(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }

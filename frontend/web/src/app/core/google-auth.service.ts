@@ -73,11 +73,12 @@ export class GoogleAuthService {
     });
     gid.renderButton(host, {
       type: 'standard',
-      theme: 'outline',
+      // Темна кнопка під темний інтерфейс; ширина — як у полів форми.
+      theme: 'filled_black',
       size: 'large',
       text: 'continue_with',
       shape: 'rectangular',
-      width: 320,
+      width: Math.min(380, host.clientWidth || 380),
       locale,
     });
   }

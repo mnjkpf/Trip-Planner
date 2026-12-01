@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "Waylo",
-    "subtitle": "Intelligente Reiseplanung"
+    "subtitle": "Intelligente Reiseplanung",
+    "tagline": "Reiseplaner"
   },
   "nav": {
     "trips": "Meine Reisen",
@@ -13,7 +14,11 @@
     "sign_in": "Anmelden",
     "guest_hint": "Melde dich an, um Reisen zu planen und Orte zu speichern",
     "my_draft": "Mein Entwurf",
-    "draft_unsaved": "Routenentwurf — noch nicht gespeichert"
+    "draft_unsaved": "Routenentwurf — noch nicht gespeichert",
+    "main": "Hauptmenü",
+    "trips_short": "Reisen",
+    "plan_short": "Planen",
+    "draft_short": "Entwurf"
   },
   "common": {
     "loading": "Lädt…",
@@ -55,13 +60,21 @@
     "claim_title": "Reisen sichern",
     "claim_subtitle": "Erstelle ein Konto — alles, was du als Gast geplant hast, bleibt erhalten",
     "claim_btn": "Konto erstellen und Reisen behalten",
-    "browse_as_guest": "Orte ohne Konto ansehen"
+    "browse_as_guest": "Orte ohne Konto ansehen",
+    "poster_title": "Eine Reise an einem Abend planen, nicht in einer Woche",
+    "poster_desc": "Du wählst Orte — der Planer verteilt sie auf die Tage, rechnet die Fußwege und warnt vor Regen.",
+    "feat_route": "Tagesroute mit Karte",
+    "feat_budget": "Budget, Hotels und Flüge an einem Ort",
+    "feat_share": "Gemeinsamer Zugriff und PDF-Export",
+    "guest_box": "Zum Umsehen brauchst du kein Konto. Die Route siehst du sofort — anmelden musst du dich nur zum Speichern.",
+    "claim_kicker": "Fast geschafft",
+    "password_min": "Mindestens 8 Zeichen"
   },
   "trips": {
     "title": "Meine Reisen",
-    "new": "+ Neue Reise",
+    "new": "Neue Reise",
     "empty": "Noch keine Reisen. Erstelle deine erste.",
-    "to_list": "← Zu den Reisen",
+    "to_list": "Zu den Reisen",
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "delete_confirm": "Wirklich löschen?",
@@ -77,7 +90,47 @@
     "col_direction": "Ziel",
     "col_dates": "Daten",
     "col_status": "Status",
-    "created_on": "erstellt"
+    "created_on": "erstellt",
+    "count": {
+      "one": "{{n}} Reise",
+      "few": "{{n}} Reisen",
+      "many": "{{n}} Reisen",
+      "other": "{{n}} Reisen"
+    },
+    "ready_count": "fertig: {{n}}",
+    "planning_count": "in Planung: {{n}}",
+    "search": "Suchen…",
+    "tile_next": "Als Nächstes",
+    "next_in": {
+      "one": "{{city}} — in {{n}} Tag",
+      "few": "{{city}} — in {{n}} Tagen",
+      "many": "{{city}} — in {{n}} Tagen",
+      "other": "{{city}} — in {{n}} Tagen"
+    },
+    "next_today": "{{city}} — heute",
+    "next_now": "{{city}} — schon unterwegs",
+    "next_none": "Noch nichts geplant",
+    "tile_wishlist": "Auf der Wunschliste",
+    "places": {
+      "one": "{{n}} Ort",
+      "few": "{{n}} Orte",
+      "many": "{{n}} Orte",
+      "other": "{{n}} Orte"
+    },
+    "tile_drafts": "Entwürfe",
+    "unfinished": {
+      "one": "{{n}} offen",
+      "few": "{{n}} offen",
+      "many": "{{n}} offen",
+      "other": "{{n}} offen"
+    },
+    "days": {
+      "one": "{{n}} Tag",
+      "few": "{{n}} Tage",
+      "many": "{{n}} Tage",
+      "other": "{{n}} Tage"
+    },
+    "planner_working": "Planer arbeitet"
   },
   "create": {
     "kicker": "Neue Reise",
@@ -108,7 +161,7 @@
     "map_loading": "Karte lädt…",
     "plan": "Route planen",
     "planning": "Planung…",
-    "back_to_trips": "← Zu den Reisen",
+    "back_to_trips": "Zu den Reisen",
     "edit_btn": "Bearbeiten",
     "delete_btn": "Löschen",
     "confirm_delete": "Wirklich löschen?",
@@ -131,7 +184,8 @@
     "climate_cold_short_days": "Kalt und kurze Tage — zieh dich warm an und plane mehr drinnen.",
     "climate_changeable": "Wechselhaftes Wetter — nimm eine zusätzliche Schicht und einen Schirm mit.",
     "climate_hot": "Tagsüber heiß — geh morgens und abends raus, nimm Wasser und Sonnencreme mit.",
-    "climate_cool_rainy": "Kühl und wahrscheinlich Regen — bequeme Schuhe und eine Windjacke helfen."
+    "climate_cool_rainy": "Kühl und wahrscheinlich Regen — bequeme Schuhe und eine Windjacke helfen.",
+    "legend_route": "Tagesroute"
   },
   "tabs": {
     "route": "Route",
@@ -164,15 +218,15 @@
     "pinned": "Angepinnt",
     "note_hint": "Notiz…",
     "add_to_day": "Zum Tag {{n}} hinzufügen",
-    "optimize_btn": "↯ Tag optimieren",
+    "optimize_btn": "Tag optimieren",
     "all_in_route": "Alle Orte sind bereits in der Route.",
     "find_more": "Mehr finden →",
-    "add_btn": "+ zum Tag {{n}}",
+    "add_btn": "zum Tag {{n}}",
     "update_error": "Route-Update fehlgeschlagen",
     "walk_min": "{{n}} min Fußweg",
     "kicker": "Bearbeiten",
     "title": "Reise bearbeiten",
-    "cancel": "← Abbrechen",
+    "cancel": "Abbrechen",
     "name": "Titel",
     "dest": "Zielstadt",
     "country": "Land (2 Buchstaben)",
@@ -186,12 +240,18 @@
     "replan_note": "Wenn du Daten oder Zielkoordinaten änderst, wird die fertige Route verworfen — du musst neu planen.",
     "load_error": "Reise konnte nicht geladen werden",
     "save_error": "Änderungen konnten nicht gespeichert werden",
-    "conflict": "Die Reise wird gerade geplant — warte auf das Ende, bevor du sie bearbeitest."
+    "conflict": "Die Reise wird gerade geplant — warte auf das Ende, bevor du sie bearbeitest.",
+    "wishlist_hint": {
+      "one": "Aus der Wunschliste hinzufügen — {{n}} gespeicherter Ort",
+      "few": "Aus der Wunschliste hinzufügen — {{n}} gespeicherte Orte",
+      "many": "Aus der Wunschliste hinzufügen — {{n}} gespeicherte Orte",
+      "other": "Aus der Wunschliste hinzufügen — {{n}} gespeicherte Orte"
+    }
   },
   "wishlist": {
     "title": "Wunschliste",
     "kicker": "Wunschliste",
-    "find_places": "+ Orte finden",
+    "find_places": "Orte finden",
     "empty": "Wunschliste ist leer — speichere Orte oder füge eigene per Link hinzu.",
     "remove": "Entfernen",
     "added_on": "hinzugefügt"
@@ -261,7 +321,7 @@
     "search_here": "Hier suchen",
     "searching": "Suche…",
     "not_found": "Nichts gefunden.",
-    "back_to_search": "← Zur Suche",
+    "back_to_search": "Zur Suche",
     "save": "♡ Speichern",
     "in_wishlist": "♥ Entfernen",
     "not_found_full": "Ort nicht gefunden.",
@@ -272,7 +332,17 @@
     "source": "Quelle",
     "source_line": "place-service · PostGIS ST_DWithin · Fotos: Wikipedia",
     "save_tip": "Speichern",
-    "remove_tip": "Entfernen"
+    "remove_tip": "Entfernen",
+    "found_n": {
+      "one": "{{n}} Ort im Umkreis von {{r}} m gefunden",
+      "few": "{{n}} Orte im Umkreis von {{r}} m gefunden",
+      "many": "{{n}} Orte im Umkreis von {{r}} m gefunden",
+      "other": "{{n}} Orte im Umkreis von {{r}} m gefunden"
+    },
+    "radius": "Radius, m",
+    "legend_found": "Gefunden",
+    "legend_saved": "Auf der Wunschliste",
+    "km": "{{n}} km"
   },
   "category": {
     "HOTEL": "Hotel",
@@ -380,7 +450,20 @@
     "cat_transport": "Transport",
     "cat_activity": "Aktivitäten",
     "cat_shopping": "Shopping",
-    "cat_other": "Sonstiges"
+    "cat_other": "Sonstiges",
+    "edit_plan": "ändern",
+    "set_plan_hint": "Lege ein geplantes Budget fest, um zu sehen, wie viel noch übrig ist.",
+    "currency": "Währung",
+    "category": "Kategorie",
+    "day": "Tag",
+    "expenses": "Ausgaben",
+    "records": {
+      "one": "{{n}} Eintrag",
+      "few": "{{n}} Einträge",
+      "many": "{{n}} Einträge",
+      "other": "{{n}} Einträge"
+    },
+    "spent_pct": "{{p}} % ausgegeben"
   },
   "members": {
     "btn": "Personen",
