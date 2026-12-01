@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Готує свіжий сервер Oracle Cloud Always Free (Ubuntu 24.04, Ampere A1) під Waylo:
+# фаєрвол, swap, Docker, код, JWT-ключі й заготовка deploy/.env.
+#
+#   curl -fsSL https://raw.githubusercontent.com/mnjkpf/Trip-Planner/main/deploy/oracle-setup.sh | bash
+#
+# Підходить і для будь-якого іншого Ubuntu-сервера. Повторний запуск безпечний:
+# кожен крок перевіряє, чи його вже зроблено, і нічого не перезаписує.
+set -euo pipefail
+
+REPO_URL="${REPO_URL:-https://github.com/mnjkpf/Trip-Planner.git}"
+APP_DIR="${APP_DIR:-$HOME/waylo}"
+
+log() { printf '\n\033[1;35m==> %s\033[0m\n' "$*"; }
+
+if [ "$(id -u)" -eq 0 ]; then
+  echo "Запусти від звичайного користувача (ubuntu), а не від root — скрипт сам викличе sudo."
+  exit 1
+fi
+
+# ── 1. Фаєрвол ────────────────────────────────────────────────────────────────
+# Образи Ubuntu в Oracle Cloud мають власні правила iptables, які відкидають усе,
+# крім SSH. ufw тут не вмикаємо: Oracle прямо не радить, бо він ламає службові
+# правила інстансу. Робимо це ДО встановлення Docker, щоб у збережені правила
+# не потрапили його ланцюжки.
+log "Фаєрвол: відкриваю порти 80 і 443"
+sudo DEBIAN_FRONTEND=noninteractive apt-get update -y
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
+for port in 80 443; do
+  if ! sudo iptables -C INPUT -p tcp -m state --state NEW --dport "$port" -j ACCEPT 2>/dev/null; then
+    sudo iptables -I INPUT 1 -p tcp -m state --state NEW --dport "$port" -j ACCEPT
+  fi
+done
+sudo netfilter-persistent save
+
+# ── 2. Swap ───────────────────────────────────────────────────────────────────
+# 12 ГБ вистачає, але перший старт восьми JVM разом дає пік — swap його згладжує.
+if ! swapon --show | grep -q .; then
+  log "Swap: створюю 2 ГБ"
+  sudo fallocate -l 2G /swapfile
+  sudo chmod 600 /swapfile
+  sudo mkswap /swapfile >/dev/null
+  sudo swapon /swapfile
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
+
+# ── 3. Docker ─────────────────────────────────────────────────────────────────
+log "Docker, Compose, git"
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 git openssl
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+
+# ── 4. Код ────────────────────────────────────────────────────────────────────
+if [ -d "$APP_DIR/.git" ]; then
+  log "Код: оновлюю $APP_DIR"
+  git -C "$APP_DIR" pull --ff-only
+else
+  log "Код: клоную в $APP_DIR"
+  git clone "$REPO_URL" "$APP_DIR"
+fi
+cd "$APP_DIR"
+
+# ── 5. Ключі для підпису JWT ──────────────────────────────────────────────────
+# Генеруються на сервері й нікуди не комітяться (infra/keys/*.pem у .gitignore).
+if [ ! -f infra/keys/jwt-private.pem ]; then
+  log "JWT: генерую пару ключів"
+  mkdir -p infra/keys
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out infra/keys/jwt-private.pem 2>/dev/null
+  openssl rsa -pubout -in infra/keys/jwt-private.pem -out infra/keys/jwt-public.pem 2>/dev/null
+fi
+
+# ── 6. deploy/.env ────────────────────────────────────────────────────────────
+if [ ! -f deploy/.env ]; then
+  log "Конфіг: створюю deploy/.env з випадковим паролем Postgres"
+  cp deploy/.env.example deploy/.env
+  sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" deploy/.env
+  chmod 600 deploy/.env
+fi
+
+IP="$(curl -fsS -m 5 https://ifconfig.me 2>/dev/null || echo '<IP сервера>')"
+cat <<EOF
+
+Готово. Що далі:
+
+  1. Перелогінься (exit і знову ssh), щоб docker працював без sudo.
+  2. Створи DNS-запис:   api.waylo.space   A   ${IP}
+  3. Заповни конфіг:     nano ${APP_DIR}/deploy/.env
+       API_DOMAIN, ACME_EMAIL і ключі провайдерів (GEOAPIFY_API_KEY, SERPAPI_API_KEY, GOOGLE_OAUTH_CLIENT_ID)
+  4. Запусти стек:       bash ${APP_DIR}/deploy/up.sh
+
+EOF

@@ -1,11 +1,14 @@
 name: Release
 
-# Збирає amd64-образи всіх сервісів і кладе в GHCR. Звідти їх тягне сервер.
+# Збирає образи всіх сервісів під linux/amd64 і linux/arm64 і кладе в GHCR.
+# Звідти їх тягне сервер: Oracle Cloud Always Free — це ARM (Ampere A1), а
+# запасні варіанти на кшталт Hetzner CX чи Contabo — x86, тож потрібні обидва.
 #
 # Чому jar збирається окремо від образу: Java-байткод не залежить від
-# архітектури, тож Maven працює на звичайному x86-ранері, а в amd64-образ
-# лише копіюється готовий файл. Жодного RUN під емуляцією — хвилини замість
-# десятків хвилин.
+# архітектури, тож Maven працює на звичайному x86-ранері, а в образ лише
+# копіюється готовий файл. У Dockerfile.runtime немає жодного RUN, тож для
+# arm64 емуляція не потрібна — хвилини замість десятків хвилин.
+
 on:
   push:
     branches: [main]
@@ -99,7 +102,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: image-context
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
