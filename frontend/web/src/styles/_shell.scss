@@ -1,0 +1,105 @@
+/* ── Оболонка застосунку: сайдбар, шапка й таб-бар телефона ─────────────── */
+
+.shell { display: flex; min-height: 100vh; align-items: stretch; }
+
+.sidebar {
+  width: 248px; flex: none; display: flex; flex-direction: column; gap: 26px;
+  padding: 24px 16px 20px; background: var(--sidebar); border-right: 1px solid var(--line);
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+
+.sb-brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; text-decoration: none; }
+.logo-tile {
+  width: 34px; height: 34px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--purple); border-radius: 11px; color: var(--on-accent);
+}
+.logo-tile.sm { width: 30px; height: 30px; border-radius: 10px; }
+.logo-tile.lg { width: 36px; height: 36px; border-radius: 12px; }
+.brand-txt { display: flex; flex-direction: column; gap: 2px; }
+.brand-name { font: 800 17px/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--text); }
+.brand-tag { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+
+.sb-nav { display: flex; flex-direction: column; gap: 3px; }
+.sb-nav a {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 11px;
+  font: 500 14px/1.2 var(--font); color: var(--text-2); text-decoration: none;
+  transition: background-color .15s, color .15s;
+}
+.sb-nav a:hover { background: var(--hover); color: var(--text); }
+.sb-nav a.on { background: var(--purple-wash); color: var(--purple-hi-2); font-weight: 600; }
+.sb-nav .count {
+  margin-left: auto; min-width: 24px; padding: 2px 7px; border-radius: 999px;
+  background: var(--purple-wash); color: var(--purple-hi); font-size: 11px; font-weight: 600; text-align: center;
+}
+.sb-nav a.on .count { background: rgba(255, 255, 255, 0.06); }
+
+.sb-cta { height: 44px; border-radius: 11px; }
+
+.sb-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
+.sb-lang { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
+.lang-select { width: 100%; min-height: 38px; padding: 8px 32px 8px 11px; border-radius: 10px; font-size: 13px; }
+
+.user-card {
+  display: flex; align-items: center; gap: 6px; padding: 9px 8px 9px 10px; border-radius: var(--r-field);
+  background: var(--card); border: 1px solid var(--line);
+}
+.user-link { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; text-decoration: none; }
+.avatar {
+  width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: var(--teal-wash); color: var(--teal-hi);
+  font: 700 12px/1 var(--font-display); text-transform: uppercase;
+}
+.user-txt { display: flex; flex-direction: column; min-width: 0; }
+.uname {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.usub { font-size: 11px; color: var(--text-3); }
+.user-link:hover .usub { color: var(--purple-hi); }
+.sb-logout {
+  width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 9px; background: transparent; color: var(--text-3); cursor: pointer;
+}
+.sb-logout:hover { background: var(--hover); color: var(--coral); }
+
+.guest-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-field);
+  background: var(--card); border: 1px solid var(--line);
+}
+.guest-hint { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-2); }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
+.auth-main { min-height: 100vh; display: flex; width: 100%; }
+
+/* шапка й таб-бар — лише на телефоні */
+.topbar, .tabbar { display: none; }
+
+@media (max-width: 760px) {
+  .shell { flex-direction: column; }
+  .sidebar { display: none; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    position: sticky; top: 0; z-index: 40; padding: 10px 16px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .tb-brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+  .tb-lang { width: auto; min-height: 34px; padding: 6px 30px 6px 10px; font-size: 12px; }
+
+  .main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+  .tabbar {
+    display: flex; gap: 4px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--sidebar) 96%, transparent); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+  }
+  .tabbar a {
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 4px 7px; border-radius: var(--r-field); text-decoration: none;
+    font-size: 10.5px; font-weight: 500; color: var(--text-3);
+  }
+  .tabbar a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar a.on { background: var(--purple-wash); color: var(--purple-hi-2); font-weight: 600; }
+}

@@ -6,51 +6,52 @@ import { AuthService } from '../core/auth.service';
 import { DraftService } from '../core/draft.service';
 import { GoogleAuthService } from '../core/google-auth.service';
 import { LangService } from '../core/lang.service';
+import { Icon } from '../core/icon';
+import { AuthPoster } from './auth-poster';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, TranslatePipe],
+  imports: [FormsModule, RouterLink, TranslatePipe, Icon, AuthPoster],
   template: `
     <div class="auth-split">
-      <div class="auth-poster">
-        <div class="brand">WAY<span>/</span>LO</div>
-        <h2 class="poster-h">{{ 'app.subtitle' | translate }}</h2>
-        <div class="poster-mono">JWT · access 15m / refresh 30d</div>
-      </div>
-      <div class="auth-form">
-        <h1>{{ 'auth.login_title' | translate }}</h1>
-        <p class="sub">{{ 'auth.login_subtitle' | translate }}</p>
-        <form (ngSubmit)="submit()" #f="ngForm">
-          <div class="field">
-            <label>{{ 'auth.email' | translate }}</label>
-            <input type="email" name="email" [(ngModel)]="email" required autocomplete="email" />
+      <app-auth-poster />
+      <section class="auth-form">
+        <div class="auth-inner">
+          <div class="kicker">{{ 'auth.login_subtitle' | translate }}</div>
+          <h1>{{ 'auth.login_title' | translate }}</h1>
+          <form (ngSubmit)="submit()" #f="ngForm">
+            <div class="field">
+              <label for="login-email">{{ 'auth.email' | translate }}</label>
+              <input id="login-email" type="email" name="email" [(ngModel)]="email" required autocomplete="email"
+                     placeholder="you@example.com" />
+            </div>
+            <div class="field">
+              <label for="login-password">{{ 'auth.password' | translate }}</label>
+              <input id="login-password" type="password" name="password" [(ngModel)]="password" required autocomplete="current-password" />
+            </div>
+            @if (error()) { <p class="error">{{ error()! | translate }}</p> }
+            <button class="btn btn-primary btn-lg btn-block" type="submit" [disabled]="loading() || f.invalid">
+              {{ loading() ? ('common.sending' | translate) : ('auth.login_btn' | translate) }}
+            </button>
+          </form>
+          @if (google.enabled()) {
+            <div class="oauth-split">{{ 'auth.or' | translate }}</div>
+            <div #googleBtn class="oauth-btn"></div>
+            @if (googleErr()) { <p class="error">{{ googleErr()! | translate }}</p> }
+          }
+          <p class="auth-foot">{{ 'auth.need_account' | translate }}
+            <a routerLink="/register">{{ 'auth.register_link' | translate }}</a>
+          </p>
+          <div class="guest-box">
+            <p>{{ 'auth.guest_box' | translate }}</p>
+            <a routerLink="/places">{{ 'auth.browse_as_guest' | translate }}<app-icon name="chevron-right" [size]="15" [stroke]="2" /></a>
           </div>
-          <div class="field">
-            <label>{{ 'auth.password' | translate }}</label>
-            <input type="password" name="password" [(ngModel)]="password" required autocomplete="current-password" />
-          </div>
-          @if (error()) { <p class="error">{{ error()! | translate }}</p> }
-          <button class="btn btn-primary btn-block" type="submit" [disabled]="loading() || f.invalid">
-            {{ loading() ? ('common.sending' | translate) : ('auth.login_btn' | translate) }}
-          </button>
-        </form>
-        @if (google.enabled()) {
-          <div class="oauth-split"><span>{{ 'auth.or' | translate }}</span></div>
-          <div #googleBtn class="oauth-btn"></div>
-          @if (googleErr()) { <p class="error">{{ googleErr()! | translate }}</p> }
-        }
-        <hr class="hr" />
-        <p class="foot">{{ 'auth.need_account' | translate }}
-          <a routerLink="/register">{{ 'auth.register_link' | translate }}</a>
-        </p>
-        <p class="foot"><a routerLink="/places">{{ 'auth.browse_as_guest' | translate }}</a></p>
-      </div>
+        </div>
+      </section>
     </div>
   `,
   styles: [`
-    .oauth-split { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
-    .oauth-split::before, .oauth-split::after { content: ''; flex: 1; height: 1px; background: var(--divider-soft); }
-    .oauth-btn { display: flex; justify-content: center; min-height: 44px; }
+    :host { display: flex; flex: 1; min-width: 0; }
   `],
 })
 export class Login implements AfterViewInit {

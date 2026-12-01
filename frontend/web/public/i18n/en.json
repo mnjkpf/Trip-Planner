@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "Waylo",
-    "subtitle": "Smart travel planning"
+    "subtitle": "Smart travel planning",
+    "tagline": "Planner"
   },
   "nav": {
     "trips": "My trips",
@@ -13,7 +14,11 @@
     "sign_in": "Sign in",
     "guest_hint": "Sign in to plan trips and save places",
     "my_draft": "My draft route",
-    "draft_unsaved": "Draft route — not saved yet"
+    "draft_unsaved": "Draft route — not saved yet",
+    "main": "Main menu",
+    "trips_short": "Trips",
+    "plan_short": "Plan",
+    "draft_short": "Draft"
   },
   "common": {
     "loading": "Loading…",
@@ -55,13 +60,21 @@
     "claim_title": "Save your trips",
     "claim_subtitle": "Create an account and everything you planned as a guest stays with you",
     "claim_btn": "Create account and keep trips",
-    "browse_as_guest": "Browse places without an account"
+    "browse_as_guest": "Browse places without an account",
+    "poster_title": "Put a trip together in an evening, not a week",
+    "poster_desc": "Pick places — the planner arranges them by day, counts the walking and warns you about rain.",
+    "feat_route": "Day-by-day route with a map",
+    "feat_budget": "Budget, hotels and flights in one place",
+    "feat_share": "Shared access and PDF export",
+    "guest_box": "No account needed to look around. You will see the route right away — signing in is only needed to save it.",
+    "claim_kicker": "Almost there",
+    "password_min": "At least 8 characters"
   },
   "trips": {
     "title": "My trips",
-    "new": "+ New trip",
+    "new": "New trip",
     "empty": "No trips yet. Create your first one.",
-    "to_list": "← Back to trips",
+    "to_list": "Back to trips",
     "edit": "Edit",
     "delete": "Delete",
     "delete_confirm": "Really delete?",
@@ -77,7 +90,47 @@
     "col_direction": "Destination",
     "col_dates": "Dates",
     "col_status": "Status",
-    "created_on": "created"
+    "created_on": "created",
+    "count": {
+      "one": "{{n}} trip",
+      "few": "{{n}} trips",
+      "many": "{{n}} trips",
+      "other": "{{n}} trips"
+    },
+    "ready_count": "ready: {{n}}",
+    "planning_count": "planning: {{n}}",
+    "search": "Search…",
+    "tile_next": "Next up",
+    "next_in": {
+      "one": "{{city}} — in {{n}} day",
+      "few": "{{city}} — in {{n}} days",
+      "many": "{{city}} — in {{n}} days",
+      "other": "{{city}} — in {{n}} days"
+    },
+    "next_today": "{{city}} — today",
+    "next_now": "{{city}} — on the road",
+    "next_none": "Nothing planned yet",
+    "tile_wishlist": "In wishlist",
+    "places": {
+      "one": "{{n}} place",
+      "few": "{{n}} places",
+      "many": "{{n}} places",
+      "other": "{{n}} places"
+    },
+    "tile_drafts": "Drafts",
+    "unfinished": {
+      "one": "{{n}} unfinished",
+      "few": "{{n}} unfinished",
+      "many": "{{n}} unfinished",
+      "other": "{{n}} unfinished"
+    },
+    "days": {
+      "one": "{{n}} day",
+      "few": "{{n}} days",
+      "many": "{{n}} days",
+      "other": "{{n}} days"
+    },
+    "planner_working": "planner is working"
   },
   "create": {
     "kicker": "New trip",
@@ -108,7 +161,7 @@
     "map_loading": "Loading map…",
     "plan": "Plan route",
     "planning": "Planning…",
-    "back_to_trips": "← Back to trips",
+    "back_to_trips": "Back to trips",
     "edit_btn": "Edit",
     "delete_btn": "Delete",
     "confirm_delete": "Really delete?",
@@ -131,7 +184,8 @@
     "climate_cold_short_days": "Cold with short daylight hours — dress warm and plan more indoor stops.",
     "climate_changeable": "Changeable weather — bring an extra layer and an umbrella just in case.",
     "climate_hot": "Hot during the day — go out in the morning and evening, take water and sunscreen.",
-    "climate_cool_rainy": "Cool with likely rain — comfortable shoes and a windbreaker will come in handy."
+    "climate_cool_rainy": "Cool with likely rain — comfortable shoes and a windbreaker will come in handy.",
+    "legend_route": "Day route"
   },
   "tabs": {
     "route": "Route",
@@ -164,15 +218,15 @@
     "pinned": "Pinned",
     "note_hint": "note…",
     "add_to_day": "Add to day {{n}}",
-    "optimize_btn": "↯ Optimize day",
+    "optimize_btn": "Optimize day",
     "all_in_route": "All saved places are already in the route (or wishlist is empty).",
     "find_more": "Find more →",
-    "add_btn": "+ to day {{n}}",
+    "add_btn": "to day {{n}}",
     "update_error": "Could not update route",
     "walk_min": "{{n}} min walking",
     "kicker": "Editing",
     "title": "Edit trip",
-    "cancel": "← Cancel",
+    "cancel": "Cancel",
     "name": "Title",
     "dest": "Destination city",
     "country": "Country (2 letters)",
@@ -186,12 +240,18 @@
     "replan_note": "Changing the dates or the destination coordinates resets the built route — you will need to plan it again.",
     "load_error": "Could not load the trip",
     "save_error": "Could not save the changes",
-    "conflict": "The trip is being planned right now — wait for it to finish before editing."
+    "conflict": "The trip is being planned right now — wait for it to finish before editing.",
+    "wishlist_hint": {
+      "one": "Add from wishlist — {{n}} saved place",
+      "few": "Add from wishlist — {{n}} saved places",
+      "many": "Add from wishlist — {{n}} saved places",
+      "other": "Add from wishlist — {{n}} saved places"
+    }
   },
   "wishlist": {
     "title": "Wishlist",
     "kicker": "Wishlist",
-    "find_places": "+ Find places",
+    "find_places": "Find places",
     "empty": "Wishlist is empty — save places on the Places page or add your own via a link.",
     "remove": "Remove",
     "added_on": "added"
@@ -261,7 +321,7 @@
     "search_here": "Search here",
     "searching": "Searching…",
     "not_found": "Nothing found. Try a larger radius or another category.",
-    "back_to_search": "← Back to search",
+    "back_to_search": "Back to search",
     "save": "♡ Save to wishlist",
     "in_wishlist": "♥ In wishlist — remove",
     "not_found_full": "Place not found.",
@@ -272,7 +332,17 @@
     "source": "Data source",
     "source_line": "place-service · PostGIS ST_DWithin · photos: Wikipedia",
     "save_tip": "Save to wishlist",
-    "remove_tip": "Remove from wishlist"
+    "remove_tip": "Remove from wishlist",
+    "found_n": {
+      "one": "Found {{n}} place within {{r}} m",
+      "few": "Found {{n}} places within {{r}} m",
+      "many": "Found {{n}} places within {{r}} m",
+      "other": "Found {{n}} places within {{r}} m"
+    },
+    "radius": "Radius, m",
+    "legend_found": "Found",
+    "legend_saved": "In wishlist",
+    "km": "{{n}} km"
   },
   "category": {
     "HOTEL": "Hotel",
@@ -380,7 +450,20 @@
     "cat_transport": "Transport",
     "cat_activity": "Activities",
     "cat_shopping": "Shopping",
-    "cat_other": "Other"
+    "cat_other": "Other",
+    "edit_plan": "change",
+    "set_plan_hint": "Set a planned budget to see how much is left.",
+    "currency": "Currency",
+    "category": "Category",
+    "day": "Day",
+    "expenses": "Expenses",
+    "records": {
+      "one": "{{n}} entry",
+      "few": "{{n}} entries",
+      "many": "{{n}} entries",
+      "other": "{{n}} entries"
+    },
+    "spent_pct": "{{p}}% spent"
   },
   "members": {
     "btn": "People",

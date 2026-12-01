@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
@@ -7,56 +7,79 @@ import { AuthService } from '../core/auth.service';
 import { PlaceService } from '../core/place.service';
 import { WishlistService } from '../core/wishlist.service';
 import { Place } from '../core/models';
+import { Icon } from '../core/icon';
+import { PluralPipe } from '../core/plural.pipe';
 
 @Component({
   selector: 'app-place-search',
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, Icon, PluralPipe],
   template: `
     <div class="page places-page">
-      <div class="page-head">
-        <div class="grow"><div class="kicker">{{ 'places.kicker' | translate }}</div><h1>{{ 'places.title' | translate }}</h1></div>
-        <span class="found mono">{{ 'places.found' | translate: {n: results().length, r: radius} }}</span>
-      </div>
-
-      <div class="section-soft controls">
-        <div class="chips">
-          <button class="chip" [class.on]="category === ''" (click)="pickCat('')">{{ 'hotels.all' | translate }}</button>
-          @for (c of categories; track c) {
-            <button class="chip" [class.on]="category === c" (click)="pickCat(c)">{{ label(c) }}</button>
-          }
+      <header class="page-head">
+        <div class="grow">
+          <div class="kicker">{{ 'places.kicker' | translate }}</div>
+          <h1>{{ 'places.title' | translate }}</h1>
+          <p class="page-sub">
+            @if (loading()) { {{ 'places.searching' | translate }} }
+            @else { {{ 'places.found_n' | plural: results().length : { r: searchedRadius() } }} }
+          </p>
         </div>
-        <div class="controls-r">
-          <input class="radius" type="number" [(ngModel)]="radius" name="radius" min="200" max="50000" step="200" />
-          <button class="btn btn-secondary btn-sm" (click)="search()" [disabled]="loading()">
+        <form class="radius-form" (ngSubmit)="search()">
+          <div class="field">
+            <label class="field-cap" for="radius">{{ 'places.radius' | translate }}</label>
+            <input id="radius" class="radius" type="number" [(ngModel)]="radius" name="radius" min="200" max="50000" step="200" />
+          </div>
+          <button class="btn btn-primary" type="submit" [disabled]="loading()">
+            <app-icon name="search" [size]="17" [stroke]="2" />
             {{ loading() ? ('places.searching' | translate) : ('places.search_here' | translate) }}
           </button>
-        </div>
+        </form>
+      </header>
+
+      <div class="cat-row">
+        <button type="button" class="pill" [class.on]="category === ''" (click)="pickCat('')">{{ 'trips.filter_all' | translate }}</button>
+        @for (c of categories; track c) {
+          <button type="button" class="pill" [class.on]="category === c" (click)="pickCat(c)">{{ label(c) }}</button>
+        }
       </div>
 
       <div class="split">
-        <div class="split-map"><div #mapEl class="map-fill"></div></div>
+        <div class="split-map">
+          <div #mapEl class="map-fill"></div>
+          <div class="map-legend">
+            <span><i class="lg-dot"></i>{{ 'places.legend_found' | translate }}</span>
+            @if (auth.isLoggedIn()) { <span><i class="lg-dot teal"></i>{{ 'places.legend_saved' | translate }}</span> }
+          </div>
+        </div>
         <div class="split-list">
           @if (loading()) {
             <div class="list-pad muted">{{ 'common.loading' | translate }}</div>
           } @else if (results().length === 0) {
-            <div class="list-pad empty">{{ 'places.not_found' | translate }}</div>
+            <div class="list-pad">{{ 'places.not_found' | translate }}</div>
           } @else {
             @for (p of results(); track p.id) {
-              <div class="place-row">
-                <div class="pr-main" (click)="open(p)">
+              @let saved = wishlist.savedIds().has(p.id);
+              <div class="place-row" [class.saved]="saved">
+                <div class="pr-main" (click)="open(p)" (keydown.enter)="open(p)" tabindex="0" role="link">
                   <div class="pr-head">
                     <span class="pr-name">{{ p.name }}</span>
-                    <span class="tag tag-accent">{{ label(p.category) }}</span>
+                    <span class="tag" [class.tag-teal]="saved">{{ label(p.category) }}</span>
                   </div>
                   @if (p.description) { <div class="pr-desc">{{ p.description }}</div> }
-                  @if (p.address) { <div class="pr-addr mono">{{ p.address }}</div> }
+                  <div class="pr-addr mono">
+                    @if (p.address) { {{ p.address }} }
+                    @if (distanceKm(p); as km) { @if (p.address) { · } {{ 'places.km' | translate: { n: km } }} }
+                  </div>
                 </div>
                 <button
+                  type="button"
                   class="heart"
-                  [class.on]="wishlist.savedIds().has(p.id)"
-                  [title]="(wishlist.savedIds().has(p.id) ? 'places.remove_tip' : 'places.save_tip') | translate"
+                  [class.on]="saved"
+                  [title]="(saved ? 'places.remove_tip' : 'places.save_tip') | translate"
+                  [attr.aria-label]="(saved ? 'places.remove_tip' : 'places.save_tip') | translate"
+                  [attr.aria-pressed]="saved"
                   (click)="toggleSave(p, $event)"
-                >{{ wishlist.savedIds().has(p.id) ? '♥' : '♡' }}</button>
+                ><app-icon name="heart" [size]="16" [stroke]="1.8" /></button>
               </div>
             }
           }
@@ -66,38 +89,47 @@ import { Place } from '../core/models';
   `,
   styles: [`
     .places-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    .found { font-size: 11px; color: var(--muted); }
-    .controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .chips { display: flex; gap: 0; flex-wrap: wrap; border: 1px solid var(--divider); }
-    .chip {
-      background: transparent; border: 0; border-right: 1px solid var(--divider-soft);
-      padding: 7px 12px; font: 600 12px/1.1 var(--font); color: var(--ink); cursor: pointer;
+    .radius-form { display: flex; align-items: flex-end; gap: 10px; }
+    .radius { width: 140px; height: 42px; }
+    .radius-form .btn { height: 42px; }
+    .cat-row { display: flex; gap: 8px; flex-wrap: wrap; padding: 18px var(--pad-x); border-bottom: 1px solid var(--line); }
+
+    .split { display: flex; flex-wrap: wrap; gap: 16px; flex: 1; min-height: 0; padding: 18px var(--pad-x) 32px; }
+    .split-map {
+      flex: 1 1 380px; min-width: 260px; position: relative; min-height: 560px;
+      border-radius: var(--r-card); border: 1px solid var(--line); background: var(--map-bg); overflow: hidden;
     }
-    .chip:last-child { border-right: 0; }
-    .chip:hover:not(.on) { background: rgba(14, 14, 26, 0.06); }
-    .chip.on { background: var(--accent); color: var(--bg); }
-    .controls-r { margin-left: auto; display: flex; gap: 10px; align-items: center; }
-    .radius { width: 110px; min-height: 34px; }
+    .map-fill { position: absolute; inset: 0; }
+    .split-list {
+      flex: 1 1 420px; min-width: 260px; display: flex; flex-direction: column; align-self: flex-start;
+      border-radius: var(--r-card); border: 1px solid var(--line); background: var(--card); overflow: hidden;
+    }
+    .list-pad { padding: 20px; color: var(--text-2); }
 
-    .split { display: flex; flex-wrap: wrap; flex: 1; min-height: 0; }
-    .split-map { flex: 1 1 300px; min-width: 230px; position: relative; min-height: 420px; }
-    .map-fill { position: absolute; inset: 0; background: var(--surface); }
-    .split-list { flex: 1 1 320px; min-width: 260px; border-left: 2px solid var(--divider); display: flex; flex-direction: column; }
-    .list-pad { padding: 20px; }
-
-    .place-row { display: flex; gap: 14px; align-items: flex-start; padding: 14px 20px; border-bottom: 1px solid var(--divider-soft); }
-    .place-row:hover { background: rgba(14, 14, 26, 0.04); }
+    .place-row { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-bottom: 1px solid var(--row-line); }
+    .place-row:last-child { border-bottom: 0; }
+    .place-row:hover { background: var(--hover); }
     .pr-main { flex: 1; min-width: 0; cursor: pointer; }
-    .pr-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-    .pr-name { font: 800 15px/1.2 var(--font); }
-    .pr-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
-    .pr-addr { font-size: 11px; color: var(--muted-2); margin-top: 4px; }
+    .pr-main:hover .pr-name { color: var(--purple-hi-2); }
+    .pr-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pr-name { font: 700 15px/1.3 var(--font-display); color: var(--text); transition: color .15s; }
+    .pr-desc { font-size: 12.5px; color: var(--text-2); margin-top: 6px; line-height: 1.55; }
+    .pr-addr { font-size: 11px; color: var(--text-3); margin-top: 6px; }
     .heart {
-      width: 34px; height: 34px; flex: none; border: 1px solid var(--divider); background: #fff;
-      color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer;
+      width: 36px; height: 36px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer;
     }
-    .heart:hover { border-color: var(--accent); color: var(--accent); }
-    .heart.on { color: var(--accent); border-color: var(--accent); background: var(--accent-100); }
+    .heart:hover { color: var(--teal-hi); border-color: var(--teal-line); }
+    .heart.on { color: var(--teal-hi); border-color: var(--teal-line); background: var(--teal-wash); }
+    .heart.on ::ng-deep path { fill: currentColor; }
+
+    @media (max-width: 760px) {
+      .radius-form { width: 100%; }
+      .radius-form .field { flex: 1; }
+      .radius { width: 100%; }
+      .cat-row { flex-wrap: nowrap; overflow-x: auto; }
+      .split-map { min-height: 300px; flex-basis: 100%; }
+    }
   `],
 })
 export class PlaceSearch implements AfterViewInit, OnDestroy {
@@ -108,6 +140,10 @@ export class PlaceSearch implements AfterViewInit, OnDestroy {
   private mapEl = viewChild.required<ElementRef<HTMLDivElement>>('mapEl');
   private map: google.maps.Map | null = null;
   private markers: google.maps.marker.AdvancedMarkerElement[] = [];
+  private radiusCircle: google.maps.Circle | null = null;
+  /** Центр і радіус останнього пошуку — для відстаней у списку й підпису. */
+  private center = signal<{ lat: number; lng: number } | null>(null);
+  searchedRadius = signal(3000);
   private clickListener: google.maps.MapsEventListener | null = null;
 
   results = signal<Place[]>([]);
@@ -120,6 +156,23 @@ export class PlaceSearch implements AfterViewInit, OnDestroy {
 
   constructor() {
     this.wishlist.load();
+    // Збережене місце фарбується бірюзою — перемальовуємо піни, коли вішліст змінився.
+    effect(() => {
+      this.wishlist.savedIds();
+      untracked(() => this.render(this.results(), false));
+    });
+  }
+
+  /** Відстань від центру пошуку — у км з одним знаком; null, поки центру нема. */
+  distanceKm(p: Place): string | null {
+    const c = this.center();
+    if (!c) return null;
+    const R = 6371;
+    const dLat = ((p.lat - c.lat) * Math.PI) / 180;
+    const dLon = ((p.lon - c.lng) * Math.PI) / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos((c.lat * Math.PI) / 180) * Math.cos((p.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+    return (2 * R * Math.asin(Math.sqrt(a))).toFixed(1);
   }
 
   label(c: string): string { return this.i18n.instant('category.' + c) || c; }
@@ -142,6 +195,7 @@ export class PlaceSearch implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.clickListener?.remove();
     this.clearMarkers();
+    this.radiusCircle?.setMap(null);
   }
 
   private clearMarkers(): void {
@@ -154,8 +208,12 @@ export class PlaceSearch implements AfterViewInit, OnDestroy {
     this.loading.set(true);
     const c = this.map.getCenter();
     if (!c) { this.loading.set(false); return; }
-    this.places.search(c.lat(), c.lng(), this.radius, this.category || undefined).subscribe({
+    const radius = this.radius;
+    this.places.search(c.lat(), c.lng(), radius, this.category || undefined).subscribe({
       next: (r) => {
+        this.center.set({ lat: c.lat(), lng: c.lng() });
+        this.searchedRadius.set(radius);
+        this.drawRadius(c, radius);
         this.results.set(r);
         this.render(r);
         this.loading.set(false);
@@ -178,19 +236,37 @@ export class PlaceSearch implements AfterViewInit, OnDestroy {
     }
   }
 
-  private render(list: Place[]): void {
+  /** Пунктирне коло зони пошуку — щоб було видно, де саме шукали. */
+  private drawRadius(c: google.maps.LatLng, radius: number): void {
+    if (!this.map) return;
+    this.radiusCircle?.setMap(null);
+    this.radiusCircle = new google.maps.Circle({
+      map: this.map,
+      center: c,
+      radius,
+      strokeColor: '#8b6cf6',
+      strokeOpacity: 0.55,
+      strokeWeight: 1.5,
+      fillColor: '#8b6cf6',
+      fillOpacity: 0.05,
+      clickable: false,
+    });
+  }
+
+  private render(list: Place[], refit = true): void {
     if (!this.map) return;
     this.clearMarkers();
     const info = new google.maps.InfoWindow();
+    const saved = this.wishlist.savedIds();
     for (const p of list) {
-      const m = dotMarker(this.map, { lat: p.lat, lng: p.lon }, p.name);
+      const m = dotMarker(this.map, { lat: p.lat, lng: p.lon }, p.name, saved.has(p.id) ? 'teal' : 'purple');
       m.addListener('click', () => {
         info.setContent('<b>' + this.escape(p.name) + '</b><br>' + this.escape(this.label(p.category)));
         info.open({ map: this.map!, anchor: m });
       });
       this.markers.push(m);
     }
-    if (list.length) fit(this.map, list.map((p) => ({ lat: p.lat, lng: p.lon })));
+    if (refit && list.length) fit(this.map, list.map((p) => ({ lat: p.lat, lng: p.lon })));
   }
 
   open(p: Place): void {

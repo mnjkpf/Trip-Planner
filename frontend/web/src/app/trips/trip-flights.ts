@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Icon } from '../core/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { Airport, ExpenseRequest, FlightOffer, Trip } from '../core/models';
@@ -19,7 +20,7 @@ import { PlaceService } from '../core/place.service';
  */
 @Component({
   selector: 'app-trip-flights',
-  imports: [FormsModule, DecimalPipe, TranslatePipe],
+  imports: [Icon, FormsModule, DecimalPipe, TranslatePipe],
   template: `
     <div class="flights">
       <div class="route">
@@ -43,7 +44,7 @@ import { PlaceService } from '../core/place.service';
             </div>
           }
         </div>
-        <div class="arrow">→</div>
+        <div class="arrow"><app-icon name="chevron-right" [size]="20" [stroke]="2" /></div>
         <div class="field airport">
           <label>{{ 'flights.to' | translate }}</label>
           <input
@@ -112,7 +113,7 @@ import { PlaceService } from '../core/place.service';
             <article class="flight" [class.flight-best]="isBest(f)">
               <div class="segments">
                 @for (s of f.segments; track $index) {
-                  <div class="seg">
+                  <div class="fseg">
                     <div class="airline">
                       @if (s.airlineLogoUrl) { <img [src]="s.airlineLogoUrl" alt="" /> }
                       <span>{{ s.airline }} <span class="muted">{{ s.flightNumber }}</span></span>
@@ -159,62 +160,66 @@ import { PlaceService } from '../core/place.service';
     </div>
   `,
   styles: [`
-    .flights { padding: 20px 28px; }
-    .route { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px; }
-    .airport { position: relative; min-width: 220px; }
-    .airport input { min-height: 36px; padding: 6px 10px; font: inherit; font-size: 14px;
-      border: 1px solid var(--divider); background: var(--surface); width: 100%; }
-    .airport label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; letter-spacing: 0.04em; text-transform: uppercase; }
-    .arrow { font: 800 24px/1 var(--font); color: var(--accent); align-self: center; margin-top: 20px; }
+    .flights { padding: 22px var(--pad-x) 32px; }
+    .route { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px; }
+    .airport { position: relative; min-width: 220px; flex: 0 1 260px; }
+    .airport label { font-size: 10px; color: var(--text-3); letter-spacing: 0.1em; text-transform: uppercase; }
+    .arrow { display: inline-flex; align-items: center; height: 40px; color: var(--purple-hi); }
+    .route .btn { height: 40px; }
 
     .dd {
-      position: absolute; top: 100%; left: 0; right: 0; z-index: 400; background: #fff;
-      border: 2px solid var(--ink); border-top: 0; max-height: 240px; overflow: auto;
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 400; background: var(--card);
+      border: 1px solid var(--line-2); border-radius: var(--r-field); max-height: 240px; overflow: auto;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
-    .dd-row { display: block; width: 100%; text-align: left; background: transparent; border: 0;
-      border-bottom: 1px solid var(--divider-soft); padding: 7px 10px; cursor: pointer; font-size: 12px; }
-    .dd-row:hover { background: var(--accent-100); }
-    .iata-chip { background: var(--ink); color: var(--bg); padding: 1px 6px; font-size: 11px; margin-right: 6px; letter-spacing: 0.04em; }
+    .dd-row { display: flex; align-items: center; width: 100%; text-align: left; background: transparent; border: 0;
+      border-bottom: 1px solid var(--row-line); padding: 9px 12px; cursor: pointer; font-size: 12.5px; color: var(--text); }
+    .dd-row:last-child { border-bottom: 0; }
+    .dd-row:hover { background: var(--purple-wash); }
+    .iata-chip { background: var(--purple-wash); color: var(--purple-hi-2); border-radius: 6px; padding: 2px 6px; font: 600 11px/1.2 var(--mono); margin-right: 8px; letter-spacing: 0.04em; }
 
-    .err { color: var(--accent-700); font-weight: 600; margin: 8px 0; }
-    .empty { padding: 32px 0; color: var(--muted); font-size: 14px; }
+    .err { color: var(--coral); font-weight: 600; margin: 8px 0; }
+    .empty { padding: 24px 0; color: var(--text-2); font-size: 14px; }
 
     .filters {
-      display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end;
-      padding-bottom: 14px; margin-bottom: 16px; border-bottom: 2px solid var(--divider);
+      display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end;
+      padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line);
     }
-    .f { display: flex; flex-direction: column; gap: 4px; }
-    .f label { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
-    .f input, .f select { min-height: 32px; padding: 4px 8px; font: inherit; font-size: 13px;
-      border: 1px solid var(--divider); background: var(--surface); }
-    .f input { width: 120px; }
-    .f-count { margin-left: auto; align-self: flex-end; font-size: 11px; color: var(--muted); }
+    .f { display: flex; flex-direction: column; gap: 7px; }
+    .f label { font-size: 10px; color: var(--text-3); letter-spacing: 0.1em; text-transform: uppercase; }
+    .f input, .f select { min-height: 38px; font-size: 13px; }
+    .f input { width: 130px; }
+    .f-count { margin-left: auto; align-self: flex-end; font-size: 11.5px; color: var(--text-3); }
 
     .list { display: flex; flex-direction: column; gap: 10px; }
     .flight {
-      display: grid; grid-template-columns: 1fr 160px 140px; gap: 20px; align-items: center;
-      padding: 14px 16px; border: 1px solid var(--divider);
+      display: grid; grid-template-columns: 1fr 160px 170px; gap: 20px; align-items: center;
+      padding: 16px 18px; border-radius: var(--r-card); background: var(--card); border: 1px solid var(--line);
+      transition: border-color .15s;
     }
-    .flight-best { border-left: 3px solid var(--accent); }
-    .segments { display: flex; flex-direction: column; gap: 6px; }
-    .seg { display: flex; flex-direction: column; gap: 2px; }
-    .airline { display: flex; align-items: center; gap: 8px; font: 800 13px/1.2 var(--font); }
-    .airline img { width: 22px; height: 22px; object-fit: contain; background: #fff; padding: 2px; }
+    .flight:hover { border-color: var(--line-2); }
+    .flight-best { box-shadow: inset 3px 0 0 var(--purple); }
+    .segments { display: flex; flex-direction: column; gap: 10px; }
+    .fseg { display: flex; flex-direction: column; gap: 4px; }
+    .airline { display: flex; align-items: center; gap: 8px; font: 700 13.5px/1.2 var(--font-display); }
+    .airline img { width: 22px; height: 22px; object-fit: contain; background: #fff; padding: 2px; border-radius: 6px; }
     .times { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-    .t { font-weight: 800; }
-    .code { background: var(--surface); padding: 1px 6px; font-size: 11px; }
-    .dash { color: var(--muted); font-size: 11px; }
-    .meta { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
-    .dur { font: 800 14px/1 var(--font); color: var(--ink); }
-    .carbon { font-size: 10px; letter-spacing: 0.04em; color: var(--accent-700); }
-    .price { border-left: 2px solid var(--divider); padding-left: 16px; text-align: left; }
-    .price-num { font: 800 20px/1 var(--font); color: var(--ink); }
-    .price-note { font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
-    .book-btn { margin-top: 10px; font-size: 11px; padding: 6px 10px; width: 100%; justify-content: center; }
+    .t { font-weight: 700; color: var(--text); }
+    .code { background: var(--input); border-radius: 6px; padding: 2px 6px; font-size: 11px; color: var(--text-2); }
+    .dash { color: var(--text-3); font-size: 11px; }
+    .meta { font-size: 12px; color: var(--text-2); display: flex; flex-direction: column; gap: 3px; }
+    .dur { font: 700 15px/1.2 var(--font-display); color: var(--text); }
+    .carbon { font-size: 11px; color: var(--teal-hi); }
+    .price { border-left: 1px solid var(--line); padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .price-num { font: 800 21px/1 var(--font-display); color: var(--text); }
+    .price-note { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+    .book-btn { width: 100%; }
 
     @media (max-width: 760px) {
       .flight { grid-template-columns: 1fr; }
-      .price { border-left: 0; border-top: 2px solid var(--divider); padding: 10px 0 0; }
+      .price { border-left: 0; border-top: 1px solid var(--line); padding: 12px 0 0; }
+      .airport { flex: 1 1 100%; }
+      .arrow { display: none; }
     }
   `],
 })

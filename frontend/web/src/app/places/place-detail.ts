@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
+import { Icon } from '../core/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { createMap, dotMarker, loadMaps } from '../core/map';
 import { AuthService } from '../core/auth.service';
@@ -10,11 +11,11 @@ import { Place } from '../core/models';
 
 @Component({
   selector: 'app-place-detail',
-  imports: [RouterLink, DecimalPipe, TranslatePipe],
+  imports: [Icon, RouterLink, DecimalPipe, TranslatePipe],
   template: `
     <div class="page">
       <div class="pd-head">
-        <a class="back" routerLink="/places">{{ 'places.back_to_search' | translate }}</a>
+        <a class="back" routerLink="/places"><app-icon name="chevron-left" [size]="15" [stroke]="1.8" />{{ 'places.back_to_search' | translate }}</a>
         @if (place(); as p) {
           <div class="pd-head-row">
             <div class="grow">
@@ -23,7 +24,7 @@ import { Place } from '../core/models';
             </div>
             <div class="pd-actions">
               @if (wishlist.savedIds().has(p.id)) {
-                <button class="btn btn-danger btn-sm" (click)="toggleSave(p)">{{ 'places.in_wishlist' | translate }}</button>
+                <button class="btn btn-sm saved-btn" (click)="toggleSave(p)">{{ 'places.in_wishlist' | translate }}</button>
               } @else {
                 <button class="btn btn-secondary btn-sm" (click)="toggleSave(p)">{{ 'places.save' | translate }}</button>
               }
@@ -34,7 +35,7 @@ import { Place } from '../core/models';
 
       @if (place(); as p) {
         <div class="pd-body">
-          <div class="pd-left">
+          <div class="pd-left card">
             @if (p.imageUrl) { <img class="pd-hero" [src]="p.imageUrl" [alt]="p.name" /> }
             @if (p.description) { <p class="pd-lead">{{ p.description }}</p> }
             <table class="table pd-facts">
@@ -60,21 +61,26 @@ import { Place } from '../core/models';
     </div>
   `,
   styles: [`
-    .pd-head { padding: 20px 28px 16px; border-bottom: 2px solid var(--divider); }
-    .pd-head-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-top: 10px; }
-    .pd-title { margin: 8px 0 0; }
+    .pd-head { padding: 24px var(--pad-x) 20px; border-bottom: 1px solid var(--line); }
+    .pd-head-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-top: 14px; }
+    .pd-head-row .grow { flex: 1 1 280px; min-width: 0; }
+    .pd-title { margin: 10px 0 0; font-size: clamp(24px, 3vw, 32px); }
     .pd-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pd-body { display: flex; flex-wrap: wrap; }
-    .pd-left { flex: 1 1 380px; min-width: 300px; padding: 24px 28px; border-right: 2px solid var(--divider); }
-    .pd-hero { width: 100%; max-height: 300px; object-fit: cover; margin-bottom: 18px; filter: grayscale(0.1); }
-    .pd-lead { font-size: 16px; line-height: 1.6; margin: 0 0 20px; max-width: 52ch; }
-    .pd-facts th { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); width: 34%; }
+    .saved-btn { background: var(--teal-wash); border-color: var(--teal-line); color: var(--teal-hi); }
+    .saved-btn:hover { border-color: var(--coral); color: var(--coral); background: var(--coral-wash); }
+    .pd-body { display: flex; flex-wrap: wrap; gap: 16px; padding: 22px var(--pad-x) 32px; }
+    .pd-left { flex: 1 1 380px; min-width: 280px; padding: 22px 24px; align-self: flex-start; }
+    .pd-hero { width: 100%; max-height: 320px; object-fit: cover; margin-bottom: 18px; border-radius: 12px; }
+    .pd-lead { font-size: 15.5px; line-height: 1.65; margin: 0 0 18px; max-width: 60ch; color: var(--text); }
+    .pd-facts th { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 500; color: var(--text-3); width: 34%; padding-left: 0; }
+    .pd-facts td { padding-right: 0; }
     .pd-facts a { word-break: break-all; }
-    .pd-provider { margin-top: 20px; }
-    .box-title.accent { color: var(--accent); }
-    .pd-pline { font-size: 11px; color: var(--muted); margin-top: 6px; }
-    .pd-right { flex: 1 1 300px; min-width: 280px; display: flex; }
-    .map-fill-r { flex: 1; min-height: 340px; background: var(--surface); }
+    .pd-provider { margin-top: 18px; background: var(--input); }
+    .box-title.accent { color: var(--purple-hi); }
+    .pd-pline { font-size: 11px; color: var(--text-3); margin-top: 6px; }
+    .pd-right { flex: 1 1 320px; min-width: 260px; display: flex; min-height: 380px;
+      border-radius: var(--r-card); border: 1px solid var(--line); overflow: hidden; background: var(--map-bg); }
+    .map-fill-r { flex: 1; min-height: 380px; background: var(--map-bg); }
   `],
 })
 export class PlaceDetail implements OnDestroy {

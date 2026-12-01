@@ -11,8 +11,9 @@ import { environment } from '../../environments/environment';
  * без карти (авторизація, вішліст, журнал подій).
  */
 
-const PURPLE = '#5b2cff';
-const PURPLE_DARK = '#4318d9';
+const PURPLE = '#8b6cf6';
+const TEAL = '#4fb3a5';
+const ON_ACCENT = '#15101f';
 
 let loader: Promise<typeof google> | null = null;
 
@@ -62,6 +63,10 @@ export function createMap(
     center,
     zoom,
     mapId: environment.googleMapsMapId,
+    // Темна схема під темний інтерфейс. Якщо в Map ID є власний стиль,
+    // Google візьме його темний варіант.
+    colorScheme: 'DARK',
+    backgroundColor: '#15121f',
     disableDefaultUI: false,
     mapTypeControl: true,
     mapTypeControlOptions: {
@@ -77,18 +82,20 @@ export function createMap(
   });
 }
 
-/** Маленьке фіолетове коло — ставимо на одиничне місце (сторінка «деталі»). */
+/** Фіолетова точка з ореолом — місце на мапі (каталог, сторінка «деталі»). */
 export function dotMarker(
   map: google.maps.Map,
   pos: google.maps.LatLngLiteral,
   title?: string,
+  tone: 'purple' | 'teal' = 'purple',
 ): google.maps.marker.AdvancedMarkerElement {
+  const color = tone === 'teal' ? TEAL : PURPLE;
+  const halo = tone === 'teal' ? 'rgba(79,179,165,0.25)' : 'rgba(139,108,246,0.25)';
   const el = document.createElement('div');
   el.className = 'wl-dot';
   el.style.cssText =
-    'width:18px;height:18px;border-radius:50%;background:' +
-    PURPLE +
-    ';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);';
+    'width:16px;height:16px;border-radius:50%;background:' + color +
+    ';border:2px solid #121019;box-shadow:0 0 0 4px ' + halo + ';';
   return new google.maps.marker.AdvancedMarkerElement({
     map,
     position: pos,
@@ -109,10 +116,10 @@ export function numberedMarker(
   el.textContent = String(order);
   el.style.cssText =
     'display:inline-flex;align-items:center;justify-content:center;' +
-    'width:28px;height:28px;background:' +
+    'width:28px;height:28px;border-radius:999px;background:' +
     PURPLE +
-    ';color:#fff;border:2px solid #fff;font:800 13px/1 "Archivo",system-ui,sans-serif;' +
-    'box-shadow:0 2px 6px rgba(0,0,0,0.35);';
+    ';color:' + ON_ACCENT + ';font:700 13px/1 "Manrope","Inter",system-ui,sans-serif;' +
+    'box-shadow:0 0 0 4px rgba(139,108,246,0.22),0 2px 6px rgba(0,0,0,0.45);';
   return new google.maps.marker.AdvancedMarkerElement({
     map,
     position: pos,
@@ -168,7 +175,7 @@ export function routePolyline(
   return new google.maps.Polyline({
     map,
     path,
-    strokeColor: PURPLE_DARK,
+    strokeColor: PURPLE,
     strokeOpacity: 0,
     icons: [
       {
@@ -256,12 +263,12 @@ export function staticMapUrl(
     ? thin(routePath, 60).map((p) => coord(p.lat(), p.lng()))
     : thin(stops, 60).map((p) => coord(p.lat, p.lng));
   if (line.length > 1) {
-    params.append('path', `color:0x4318d9ff|weight:4|${line.join('|')}`);
+    params.append('path', `color:0x8b6cf6ff|weight:4|${line.join('|')}`);
   }
 
   stops.forEach((p, i) => {
     const label = staticLabel(i + 1);
-    const style = label ? `color:0x5b2cff|label:${label}` : 'color:0x5b2cff';
+    const style = label ? `color:0x8b6cf6|label:${label}` : 'color:0x8b6cf6';
     params.append('markers', `${style}|${coord(p.lat, p.lng)}`);
   });
 

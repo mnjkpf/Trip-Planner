@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../core/auth.service';
 import { DraftService } from '../core/draft.service';
 import { TripService } from '../core/trip.service';
+import { Icon, IconName, categoryIcon } from '../core/icon';
 
 /**
  * Маршрут, який гість спланував без акаунта.
@@ -18,93 +19,102 @@ import { TripService } from '../core/trip.service';
  */
 @Component({
   selector: 'app-trip-preview',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, Icon],
   template: `
     @if (draftSvc.draft(); as d) {
       <div class="page">
-        <div class="pv-head">
-          <div>
-            <div class="kicker">{{ 'preview.kicker' | translate }}</div>
-            <h1>{{ d.request.title }}</h1>
-            <p class="sub mono">
-              {{ d.request.destinationName }} · {{ d.request.startDate }} → {{ d.request.endDate }}
-              @if (d.preview.season) { · {{ d.preview.season }} }
-            </p>
+        <header class="td-head">
+          <div class="td-head-main">
+            <div class="kicker accent">{{ 'preview.kicker' | translate }}</div>
+            <h1 class="td-title">{{ d.request.title }}</h1>
+            <div class="td-meta">
+              <span class="td-dest"><app-icon name="pin" [size]="15" />{{ d.request.destinationName }}</span>
+              <span class="sep-dot">·</span>
+              <span class="num">{{ d.request.startDate }} → {{ d.request.endDate }}</span>
+              @if (d.preview.season) { <span class="tag tag-neutral">{{ 'detail.season_' + d.preview.season.toLowerCase() | translate }}</span> }
+            </div>
           </div>
+        </header>
+
+        <div class="td-block">
+          <div class="pv-banner" [class.saved-path]="auth.isLoggedIn()">
+            <span class="stat-ic" [class.teal]="auth.isLoggedIn()" [class.amber]="!auth.isLoggedIn()">
+              <app-icon [name]="auth.isLoggedIn() ? 'check' : 'file'" [size]="18" />
+            </span>
+            @if (auth.isLoggedIn()) {
+              <span class="pv-text">{{ 'preview.ready_to_save' | translate }}</span>
+              <button class="btn btn-primary btn-sm" (click)="save()" [disabled]="saving()">
+                {{ saving() ? ('preview.saving' | translate) : ('preview.save' | translate) }}
+              </button>
+            } @else {
+              <span class="pv-text">{{ 'preview.not_saved' | translate }}</span>
+              <a class="btn btn-primary btn-sm" routerLink="/register">{{ 'preview.create_account' | translate }}</a>
+            }
+          </div>
+          @if (error()) { <p class="error">{{ error()! | translate }}</p> }
+          @if (d.preview.climateHint) { <p class="pv-hint">{{ d.preview.climateHint }}</p> }
         </div>
 
-        <div class="pv-banner" [class.saved-path]="auth.isLoggedIn()">
-          @if (auth.isLoggedIn()) {
-            <span>{{ 'preview.ready_to_save' | translate }}</span>
-            <button class="btn btn-primary btn-sm" (click)="save()" [disabled]="saving()">
-              {{ saving() ? ('preview.saving' | translate) : ('preview.save' | translate) }}
-            </button>
-          } @else {
-            <span>{{ 'preview.not_saved' | translate }}</span>
-            <a class="btn btn-primary btn-sm" routerLink="/register">{{ 'preview.create_account' | translate }}</a>
+        <div class="pv-days">
+          @for (day of d.preview.days; track day.dayNumber) {
+            <section class="card pv-day">
+              <div class="card-head">
+                <span class="card-title">{{ 'preview.day' | translate }} {{ day.dayNumber }}</span>
+                <span class="mono pv-date">{{ day.date }}</span>
+              </div>
+              @if (day.items.length === 0) {
+                <p class="muted no-items">{{ 'preview.empty_day' | translate }}</p>
+              }
+              <div class="it-list">
+                @for (it of day.items; track it.placeId) {
+                  <div class="it-item">
+                    <span class="it-ord">{{ it.order }}</span>
+                    <span class="it-thumb">
+                      <app-icon [name]="catIcon(it.category)" [size]="20" [stroke]="1.6" />
+                      @if (it.imageUrl) { <img [src]="it.imageUrl" [alt]="it.name" (error)="hideImage($event)" /> }
+                    </span>
+                    <div class="it-body">
+                      <span class="it-name">{{ it.name }}</span>
+                      <span class="it-sub">
+                        {{ it.dwellMinutes }}{{ 'preview.min' | translate }}
+                        @if (it.travelMinutesFromPrev > 0) { · +{{ it.travelMinutesFromPrev }}{{ 'preview.walk' | translate }} }
+                      </span>
+                    </div>
+                    @if (it.plannedStart) { <span class="it-time num">{{ it.plannedStart }}</span> }
+                  </div>
+                }
+              </div>
+            </section>
           }
         </div>
-        @if (error()) { <p class="error">{{ error()! | translate }}</p> }
-
-        @if (d.preview.climateHint) {
-          <p class="pv-hint">{{ d.preview.climateHint }}</p>
-        }
-
-        @for (day of d.preview.days; track day.dayNumber) {
-          <section class="pv-day">
-            <h2>{{ 'preview.day' | translate }} {{ day.dayNumber }} <span class="mono">{{ day.date }}</span></h2>
-            @if (day.items.length === 0) {
-              <p class="muted">{{ 'preview.empty_day' | translate }}</p>
-            }
-            @for (it of day.items; track it.placeId) {
-              <div class="pv-item">
-                @if (it.imageUrl) {
-                  <img class="pv-photo" [src]="it.imageUrl" [alt]="it.name" (error)="hideImage($event)" />
-                }
-                <div class="pv-body">
-                  <div class="pv-name">{{ it.name }}</div>
-                  <div class="pv-meta mono">
-                    @if (it.plannedStart) { {{ it.plannedStart }}–{{ it.plannedEnd }} · }
-                    {{ it.dwellMinutes }}{{ 'preview.min' | translate }}
-                    @if (it.travelMinutesFromPrev > 0) { · +{{ it.travelMinutesFromPrev }}{{ 'preview.walk' | translate }} }
-                  </div>
-                </div>
-              </div>
-            }
-          </section>
-        }
 
         <div class="pv-foot">
-          <a class="btn btn-ghost btn-sm" routerLink="/trips/new">{{ 'preview.replan' | translate }}</a>
-          <button class="btn btn-ghost btn-sm" (click)="discard()">{{ 'preview.discard' | translate }}</button>
+          <a class="btn btn-secondary btn-sm" routerLink="/trips/new"><app-icon name="edit" [size]="15" />{{ 'preview.replan' | translate }}</a>
+          <button class="btn btn-danger btn-sm" (click)="discard()"><app-icon name="trash" [size]="15" />{{ 'preview.discard' | translate }}</button>
         </div>
       </div>
     } @else {
-      <div class="page">
+      <div class="page pv-none">
         <h1>{{ 'preview.none_title' | translate }}</h1>
-        <p class="sub">{{ 'preview.none_body' | translate }}</p>
-        <a class="btn btn-primary" routerLink="/trips/new">{{ 'nav.plan_trip' | translate }}</a>
+        <p class="muted">{{ 'preview.none_body' | translate }}</p>
+        <a class="btn btn-primary" routerLink="/trips/new"><app-icon name="plus" [size]="17" [stroke]="2" />{{ 'nav.plan_trip' | translate }}</a>
       </div>
     }
   `,
   styles: [`
-    .pv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
     .pv-banner {
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-      border: 2px solid var(--ink); padding: 12px 14px; margin-bottom: 18px;
-      font-size: 13px; background: var(--accent-100);
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px;
+      border-radius: var(--r-card); background: var(--amber-card); border: 1px solid var(--amber-line); font-size: 13.5px;
     }
-    .pv-banner.saved-path { background: var(--surface); }
-    .pv-hint { font-size: 12px; color: var(--muted); margin: 0 0 16px; }
-    .pv-day { margin-bottom: 22px; }
-    .pv-day h2 { font-size: 15px; margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; }
-    .pv-day h2 .mono { font-size: 11px; color: var(--muted); font-weight: 400; }
-    .pv-item { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--divider-soft); padding: 9px 0; }
-    .pv-photo { width: 56px; height: 42px; object-fit: cover; flex: none; }
-    .pv-name { font: 700 13px/1.3 var(--font); }
-    .pv-meta { font-size: 11px; color: var(--muted); }
-    .pv-foot { display: flex; gap: 10px; margin-top: 24px; }
-    .muted { color: var(--muted); font-size: 12px; }
+    .pv-banner.saved-path { background: var(--teal-wash); border-color: var(--teal-line); }
+    .pv-text { flex: 1 1 260px; color: var(--text); }
+    .pv-hint { font-size: 12.5px; color: var(--text-3); margin: 12px 0 0; }
+    .pv-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; padding: 18px var(--pad-x) 0; }
+    .pv-day { overflow: hidden; align-self: start; }
+    .pv-date { font-size: 11.5px; color: var(--text-3); }
+    .pv-foot { display: flex; gap: 10px; flex-wrap: wrap; padding: 20px var(--pad-x) 36px; }
+    .pv-none { padding: 40px var(--pad-x); }
+    .pv-none .btn { margin-top: 8px; }
   `],
 })
 export class TripPreview {
@@ -145,6 +155,10 @@ export class TripPreview {
   discard(): void {
     this.draftSvc.clear();
     this.router.navigate(['/places']);
+  }
+
+  catIcon(c: string | null): IconName {
+    return categoryIcon(c);
   }
 
   hideImage(ev: Event): void {

@@ -76,7 +76,7 @@ const MIN_GRID_MINUTES = 8 * 60;
         </div>
 
         <header class="head">
-          <div class="brand">WAY<span>/</span>LO</div>
+          <div class="brand"><span class="brand-mark"></span>Waylo</div>
           <h1>{{ t.title }}</h1>
           <div class="meta">
             {{ t.destinationName }}@if (t.destinationCountry) { , {{ t.destinationCountry }} }
@@ -172,7 +172,13 @@ const MIN_GRID_MINUTES = 8 * 60;
     }
   `,
   styles: [`
-    :host { display: block; background: #fff; }
+    /* Друк лишається світлим: перевизначаємо токени темної теми лише тут. */
+    :host {
+      display: block; flex: 1 1 auto; width: 100%; min-height: 100vh; background: #fff; color-scheme: light;
+      --bg: #fff; --card: #fff; --input: #fff; --text: #11111a; --text-2: #4a4a58; --text-3: #6b6b7b;
+      --line: #d8d8e2; --line-2: #d8d8e2; --line-3: #c4c4d2; --hover: rgba(17, 17, 26, 0.05);
+      --purple: #6d4ae0; --purple-hover: #5b38d0; --on-accent: #fff;
+    }
     .sheet { max-width: 760px; margin: 0 auto; padding: 32px 24px 60px; color: #11111a; }
     .pad { padding: 32px 24px; }
 
@@ -180,9 +186,9 @@ const MIN_GRID_MINUTES = 8 * 60;
     .tools-hint { font-size: 11px; color: #6b6b7b; }
 
     .head { border-bottom: 2px solid #11111a; padding-bottom: 14px; margin-bottom: 20px; }
-    .brand { font: 800 12px/1 var(--font); letter-spacing: 0.1em; }
-    .brand span { color: #4318d9; }
-    .head h1 { font: 800 26px/1.15 var(--font); margin: 10px 0 6px; }
+    .brand { display: flex; align-items: center; gap: 8px; font: 800 15px/1 var(--font-display); letter-spacing: -0.01em; }
+    .brand-mark { width: 14px; height: 14px; border-radius: 5px; background: #8b6cf6; }
+    .head h1 { font: 800 26px/1.15 var(--font-display); margin: 10px 0 6px; }
     .meta { font-size: 13px; color: #4a4a58; }
 
     /* ── календарна сітка ── */
@@ -200,10 +206,10 @@ const MIN_GRID_MINUTES = 8 * 60;
     .hline { border-top: 1px solid #f2f2f7; }
     .block {
       position: absolute; left: 1px; right: 1px; overflow: hidden;
-      background: #efe9ff; border-left: 3px solid #4318d9;
+      background: #efe9ff; border-left: 3px solid #6d4ae0;
       padding: 1px 3px; font: 600 8px/1.25 var(--font); min-height: 12px;
     }
-    .b-num { font-weight: 800; color: #4318d9; margin-right: 3px; }
+    .b-num { font-weight: 800; color: #6d4ae0; margin-right: 3px; }
     .b-time { color: #6b6b7b; margin-right: 3px; }
     .b-name { }
     .cal-untimed { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
@@ -222,11 +228,11 @@ const MIN_GRID_MINUTES = 8 * 60;
 
     .items { width: 100%; border-collapse: collapse; }
     .items td { padding: 7px 6px; border-bottom: 1px solid #ececf3; vertical-align: top; }
-    .c-num { width: 24px; font: 800 12px/1.4 var(--font); color: #4318d9; }
+    .c-num { width: 24px; font: 800 12px/1.4 var(--font); color: #6d4ae0; }
     .c-time { width: 56px; font: 700 12px/1.4 var(--font); white-space: nowrap; }
     .c-name .n { font: 700 13px/1.3 var(--font); }
     .c-name .c { font-size: 11px; color: #6b6b7b; margin-top: 2px; }
-    .c-name .note { font-size: 11px; color: #4a4a58; margin-top: 3px; font-style: italic; }
+    .c-name .note { font-size: 11px; color: #4a4a58; margin-top: 3px; font-style: italic; background: none; border: 0; border-radius: 0; padding: 0; }
     .c-dwell { width: 64px; text-align: right; font-size: 11px; color: #6b6b7b; white-space: nowrap; }
 
     .empty { font-size: 12px; color: #6b6b7b; }

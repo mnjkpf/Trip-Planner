@@ -1,0 +1,61 @@
+/* ── Вхід і реєстрація: постер ліворуч + форма праворуч ─────────────────── */
+
+.auth-split { display: flex; flex-wrap: wrap; flex: 1; width: 100%; min-height: 100vh; background: var(--bg); }
+
+.auth-poster {
+  flex: 1 1 480px; min-width: 300px; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+  padding: 44px 44px 40px; background: #1a1428; border-right: 1px solid var(--line);
+}
+.auth-poster > * { position: relative; }
+.auth-poster > .ap-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ap-route { animation: ap-march 1.6s linear infinite; }
+@keyframes ap-march { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .ap-route { animation: none; } }
+
+.ap-brand { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+.ap-brand .brand-name { font-size: 19px; }
+.ap-copy { max-width: 25ch; }
+.ap-copy h2 {
+  margin: 0; font: 800 clamp(30px, 3.4vw, 40px)/1.08 var(--font-display); letter-spacing: -0.035em; color: var(--text);
+}
+.ap-copy p { margin: 18px 0 0; max-width: 34ch; font-size: 15px; line-height: 1.6; color: #bdb5d2; }
+.ap-feats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.ap-feats li { display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px; color: #bdb5d2; }
+.ap-check {
+  width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 7px; background: var(--teal-wash); color: var(--teal-hi);
+}
+
+.auth-form {
+  flex: 1 1 440px; min-width: 300px; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; padding: 48px 40px;
+}
+.auth-inner { width: 100%; max-width: 380px; }
+.auth-inner h1 { margin: 9px 0 24px; font-size: 32px; letter-spacing: -0.03em; }
+.auth-inner .kicker { color: var(--purple-hi); }
+.auth-inner form { display: flex; flex-direction: column; gap: 15px; }
+.auth-inner .field input { height: 44px; background: var(--card); }
+.auth-inner .btn-lg { margin-top: 5px; }
+.auth-sub { margin: -14px 0 22px; font-size: 13.5px; color: var(--text-2); }
+
+.oauth-split { display: flex; align-items: center; gap: 14px; margin: 22px 0; color: var(--text-3); font-size: 11.5px; }
+.oauth-split::before, .oauth-split::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.oauth-btn { display: flex; justify-content: center; min-height: 44px; color-scheme: normal; }
+
+.auth-foot { margin: 24px 0 0; font-size: 13px; color: var(--text-2); }
+.auth-foot a { font-weight: 600; }
+.guest-box {
+  margin-top: 22px; padding: 14px 16px; border-radius: 13px; background: var(--card); border: 1px solid var(--line);
+}
+.guest-box p { margin: 0 0 9px; font-size: 12.5px; color: var(--text-2); }
+.guest-box a { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .auth-poster { flex-basis: 100%; min-height: 0; padding: 28px 20px; gap: 22px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .ap-copy h2 { font-size: 26px; }
+  .ap-copy p { font-size: 14px; margin-top: 10px; }
+  .ap-feats { display: none; }
+  .auth-poster > .ap-art { opacity: 0.45; }
+  .auth-form { padding: 32px 20px 48px; justify-content: flex-start; }
+}

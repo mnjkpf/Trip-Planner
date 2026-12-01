@@ -1,0 +1,166 @@
+/* ── Сторінка подорожі (і публічний маршрут): шапка, погода, дні, маршрут ── */
+
+.td-head {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px;
+  padding: 24px var(--pad-x) 20px; border-bottom: 1px solid var(--line);
+}
+.td-head-main { flex: 1 1 320px; min-width: 0; }
+.td-title { margin: 9px 0 8px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.028em; }
+.td-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+.td-dest { display: inline-flex; align-items: center; gap: 6px; }
+.td-dest app-icon { color: var(--text-3); }
+.td-prefs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.td-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.td-actions .btn-secondary.is-on { background: var(--purple-wash); border-color: var(--line-2); color: var(--purple-hi-2); }
+.td-actions .role-chip { padding: 6px 11px; }
+.td-confirm { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+
+/* блок під шапкою з бічними відступами сторінки */
+.td-block { padding: 12px var(--pad-x) 0; }
+.td-block:first-of-type { padding-top: 18px; }
+.td-panel { padding: 16px 18px; }
+.td-share { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.td-share-desc { margin: 0; font-size: 12.5px; }
+.td-share-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; width: 100%; }
+.share-url { flex: 1 1 320px; min-width: 220px; font-size: 12px; }
+
+.td-plan { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; }
+.td-plan-body { flex: 1 1 320px; min-width: 0; }
+.td-plan-body h3 { margin: 0 0 4px; font-size: 16px; }
+.td-plan-body p { margin: 0; font-size: 13px; max-width: 60ch; }
+.td-plan-run { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 11.5px; color: var(--purple-hi); }
+
+/* сезон + прогноз */
+.wx-strip { display: flex; flex-wrap: wrap; align-items: stretch; overflow: hidden; }
+.wx-season { flex: 0 0 auto; min-width: 210px; padding: 16px 20px; border-right: 1px solid var(--line); }
+.wx-season-name { margin-top: 5px; font: 700 18px/1.25 var(--font-display); }
+.wx-hint { margin-top: 5px; max-width: 26ch; font-size: 11.5px; line-height: 1.45; color: var(--text-3); }
+.wx-days { flex: 1 1 400px; display: flex; flex-wrap: wrap; }
+.wx-day { flex: 1 1 108px; padding: 16px; border-right: 1px solid var(--line); }
+.wx-day:last-child { border-right: 0; }
+.wx-day .kicker { letter-spacing: 0.09em; }
+.wx-day.rain { background: var(--amber-bg); }
+.wx-day.rain .kicker, .wx-rain { color: var(--amber); }
+.wx-temp { margin-top: 5px; font: 700 17px/1.25 var(--font-display); }
+.wx-rain { margin-top: 3px; font-size: 11px; font-weight: 600; }
+
+/* погодне попередження */
+.wx-alert {
+  display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; padding: 15px 18px;
+  border-radius: var(--r-card); background: var(--amber-card); border: 1px solid var(--amber-line);
+}
+.wx-alert.heavy { border-color: color-mix(in srgb, var(--amber) 45%, var(--amber-line)); }
+.wx-ic {
+  width: 34px; height: 34px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 11px; background: var(--amber-wash); color: var(--amber);
+}
+.wx-body { flex: 1 1 320px; min-width: 0; }
+.wx-title { font: 700 14px/1.4 var(--font-display); color: var(--text); }
+.wx-text { margin-top: 4px; font-size: 12.5px; color: var(--text-2); }
+.wx-note { margin-top: 7px; font-size: 11.5px; color: var(--text-3); }
+.wx-actions { display: flex; gap: 8px; align-items: center; }
+.wx-show { border-color: var(--amber-line); color: var(--amber); }
+.wx-show:hover { background: var(--amber-wash); color: var(--amber); }
+.wx-dismiss { color: var(--text-3); font-weight: 500; }
+.wx-dismiss:hover { color: var(--text); background: var(--hover); }
+
+/* таби подорожі */
+.td-tabs {
+  display: flex; align-items: center; gap: 4px; overflow-x: auto;
+  padding: 20px var(--pad-x) 0; border-bottom: 1px solid var(--line);
+}
+.td-tab {
+  flex: none; padding: 10px 14px 13px; border: 0; background: transparent; cursor: pointer;
+  color: var(--text-3); font: 500 14px/1.2 var(--font);
+}
+.td-tab:hover { color: var(--text); }
+.td-tab.on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--purple); }
+
+/* перемикач днів */
+.day-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px var(--pad-x) 14px; }
+.day-tabs { display: flex; gap: 5px; flex-wrap: wrap; margin-right: auto; }
+.day-tab {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 13px; min-width: 56px;
+  border: 1px solid var(--line); border-radius: 11px; background: transparent; color: var(--text-2);
+  cursor: pointer; text-align: left; transition: border-color .15s, background-color .15s;
+}
+.day-tab:hover:not(.on) { border-color: var(--line-3); color: var(--text); }
+.day-tab.rain { border-color: var(--amber-line); background: var(--amber-bg); color: var(--amber); }
+.day-tab.on { border-color: var(--purple); background: var(--purple); color: var(--on-accent); }
+.dt-n { display: inline-flex; align-items: center; gap: 4px; font: 700 14px/1.2 var(--font-display); }
+.dt-date { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+
+/* мапа + панель дня */
+.trip-split { display: flex; flex-wrap: wrap; gap: 16px; padding: 0 var(--pad-x) 32px; flex: 1; min-height: 0; }
+.trip-map-wrap {
+  flex: 1 1 420px; min-width: 280px; position: relative; min-height: 520px;
+  border-radius: var(--r-card); border: 1px solid var(--line); background: var(--map-bg); overflow: hidden;
+}
+.trip-map { position: absolute; inset: 0; background: var(--map-bg); }
+.trip-day {
+  flex: 1 1 380px; min-width: 280px; display: flex; flex-direction: column; align-self: flex-start;
+  border-radius: var(--r-card); border: 1px solid var(--line); background: var(--card); overflow: hidden;
+}
+.dh-title::first-letter { text-transform: uppercase; }
+.dh-stats { font-size: 11.5px; color: var(--teal-hi); }
+.no-items { padding: 18px; font-size: 13.5px; }
+
+.it-list { display: flex; flex-direction: column; }
+.it-item {
+  display: flex; align-items: flex-start; gap: 13px; padding: 14px 18px;
+  border-bottom: 1px solid var(--row-line); transition: background-color .15s;
+}
+.it-item:last-child { border-bottom: 0; }
+.it-item.editing:hover { background: var(--hover); }
+.it-item.locked { background: var(--teal-wash); }
+.drag-handle { display: inline-flex; align-items: center; height: 26px; cursor: grab; color: var(--text-4); user-select: none; }
+.drag-handle:hover { color: var(--text-2); }
+.it-ord {
+  width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 9px; background: var(--purple); color: var(--on-accent); font: 700 12px/1 var(--font-display);
+}
+.it-item.locked .it-ord { background: var(--teal); }
+.it-thumb {
+  width: 46px; height: 46px; flex: none; position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--r-field); background: var(--purple-wash); color: var(--purple-hi);
+}
+.it-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.it-item.locked .it-thumb { background: var(--teal-wash-2); color: var(--teal-hi); }
+.it-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.it-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.it-name { font: 700 14.5px/1.3 var(--font-display); color: var(--text); }
+.it-item.locked .tag { background: var(--teal-wash-2); color: var(--teal-hi); }
+.lock-tag { gap: 4px; }
+.it-sub { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-3); }
+.it-note { font-style: italic; }
+.it-time { font-size: 12.5px; font-weight: 600; color: var(--text-2); padding-top: 3px; }
+.it-item.locked .it-time { color: var(--text); }
+
+.it-edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.it-in { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 9px; }
+.it-time-in { width: 112px; flex: none; }
+.it-note-in { flex: 1 1 120px; min-width: 100px; }
+
+.add-panel { border-top: 1px solid var(--line); padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; background: var(--sidebar); }
+.add-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.add-empty { font-size: 13px; }
+.add-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.aw-name { font-weight: 600; font-size: 13.5px; }
+
+.day-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-3);
+}
+
+@media (max-width: 760px) {
+  .td-actions { width: 100%; }
+  .trip-map-wrap { min-height: 260px; flex-basis: 100%; }
+  .trip-day { flex-basis: 100%; }
+  .wx-season { flex: 1 1 100%; border-right: 0; border-bottom: 1px solid var(--line); }
+  .wx-days { flex-wrap: nowrap; overflow-x: auto; }
+  .wx-day { flex: 0 0 104px; }
+  .day-tabs { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; }
+  .day-tab { flex: none; }
+  .wx-actions { width: 100%; }
+}

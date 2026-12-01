@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { Icon } from '../core/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { OwnPlacePreview } from '../core/models';
 import { PlaceService } from '../core/place.service';
@@ -9,15 +10,16 @@ import { WishlistService } from '../core/wishlist.service';
 
 @Component({
   selector: 'app-wishlist-list',
-  imports: [RouterLink, DatePipe, FormsModule, TranslatePipe],
+  imports: [Icon, RouterLink, DatePipe, FormsModule, TranslatePipe],
   template: `
     <div class="page">
       <div class="page-head">
         <div class="grow"><div class="kicker">{{ 'wishlist.kicker' | translate }}</div><h1>{{ 'wishlist.title' | translate }}</h1></div>
-        <a class="btn btn-secondary" routerLink="/places">+ {{ 'wishlist.find_places' | translate }}</a>
+        <a class="btn btn-secondary" routerLink="/places"><app-icon name="search" [size]="16" />{{ 'wishlist.find_places' | translate }}</a>
       </div>
 
-      <div class="section own-section">
+      <div class="wl-block">
+      <div class="card own-section">
         <div class="own-head">
           <div class="kicker">{{ 'own.kicker' | translate }}</div>
           <h3>{{ 'own.title' | translate }}</h3>
@@ -55,22 +57,24 @@ import { WishlistService } from '../core/wishlist.service';
           </div>
         }
       </div>
+      </div>
 
-      <div class="section wl-body">
+      <div class="wl-body">
         @if (wishlist.loading()) {
           <p class="muted">{{ 'common.loading' | translate }}</p>
         } @else if (wishlist.items().length === 0) {
-          <div class="empty">{{ 'wishlist.empty' | translate }}</div>
+          <div class="empty card wl-empty">{{ 'wishlist.empty' | translate }}</div>
         } @else {
           @for (w of wishlist.items(); track w.placeId) {
             <div class="wl-row">
+              <span class="wl-ic"><app-icon name="heart" [size]="19" [stroke]="1.6" /></span>
               <div class="wl-main" [routerLink]="['/places', w.placeId]">
                 <span class="wl-name">{{ w.placeName }}</span>
                 @if (w.placeId.startsWith('custom:')) { <span class="own-chip">{{ 'own.chip' | translate }}</span> }
                 @if (w.note) { <div class="wl-note muted">{{ w.note }}</div> }
                 <div class="wl-meta mono">{{ 'wishlist.added_on' | translate }} {{ w.createdAt | date: 'd MMM y' }}</div>
               </div>
-              <button class="btn btn-ghost btn-sm" (click)="remove(w.placeId)">{{ 'wishlist.remove' | translate }}</button>
+              <button class="btn btn-secondary btn-sm wl-remove" (click)="remove(w.placeId)"><app-icon name="trash" [size]="15" />{{ 'wishlist.remove' | translate }}</button>
             </div>
           }
         }
@@ -78,36 +82,46 @@ import { WishlistService } from '../core/wishlist.service';
     </div>
   `,
   styles: [`
-    .own-section { padding-top: 18px; padding-bottom: 18px; }
-    .own-head h3 { font-size: 18px; margin: 4px 0 6px; }
-    .own-head .hint { font-size: 12px; color: var(--muted); margin: 0 0 14px; max-width: 640px; line-height: 1.5; }
-    .own-head .mono { background: var(--surface); padding: 1px 5px; font-size: 11px; }
-    .own-row { display: flex; gap: 10px; max-width: 760px; }
-    .own-url { flex: 1; min-height: 38px; padding: 6px 12px; font: inherit; font-size: 13px;
-      border: 1px solid var(--divider); background: var(--surface); }
-    .own-url:focus { outline: none; border-color: var(--accent); }
-    .own-err { margin-top: 10px; color: var(--accent-700); font-size: 13px; font-weight: 600; max-width: 760px; }
+    .wl-block { padding: 22px var(--pad-x) 0; }
+    .own-section { padding: 20px 22px; }
+    .own-head h3 { font-size: 17px; margin: 6px 0 6px; }
+    .own-head .hint { font-size: 12.5px; color: var(--text-2); margin: 0 0 14px; max-width: 680px; line-height: 1.55; }
+    .own-head .mono { background: var(--input); border-radius: 6px; padding: 1px 6px; font-size: 11px; }
+    .own-row { display: flex; gap: 10px; max-width: 760px; flex-wrap: wrap; }
+    .own-url { flex: 1 1 280px; }
+    .own-row .btn { height: 40px; }
+    .own-err { margin-top: 10px; color: var(--coral); font-size: 13px; font-weight: 600; max-width: 760px; }
     .own-preview {
       margin-top: 14px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
-      padding: 14px 16px; border: 2px solid var(--accent); background: var(--accent-100);
+      padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--purple-wash);
       max-width: 760px;
     }
     .own-pv-main { flex: 1; min-width: 180px; }
-    .own-pv-name { font: 800 15px/1.2 var(--font); color: var(--ink); }
-    .own-pv-coords { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .own-pv-name { font: 700 15px/1.3 var(--font-display); color: var(--text); }
+    .own-pv-coords { font-size: 11px; color: var(--text-3); margin-top: 4px; }
     .own-pv-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .own-note { min-height: 32px; padding: 4px 10px; font: inherit; font-size: 13px; width: 220px;
-      border: 1px solid var(--divider); background: #fff; }
+    .own-note { min-height: 36px; width: 220px; font-size: 13px; }
 
-    .wl-body { border-bottom: 0; padding-top: 10px; }
-    .wl-row { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--divider-soft); }
-    .wl-main { flex: 1 1 260px; min-width: 0; cursor: pointer; }
-    .wl-name { font: 800 18px/1.2 var(--font); letter-spacing: -0.02em; }
-    .own-chip { display: inline-block; margin-left: 8px; background: var(--accent); color: var(--bg);
-      font: 800 10px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px;
+    .wl-body { display: flex; flex-direction: column; gap: 10px; padding: 16px var(--pad-x) 36px; }
+    .wl-empty { padding: 28px; }
+    .wl-row {
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 16px 18px;
+      border-radius: var(--r-card); background: var(--card); border: 1px solid var(--line); transition: border-color .15s;
+    }
+    .wl-row:hover { border-color: var(--line-2); }
+    .wl-ic {
+      width: 46px; height: 46px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 13px; background: var(--teal-wash); color: var(--teal-hi);
+    }
+    .wl-main { flex: 1 1 240px; min-width: 0; cursor: pointer; }
+    .wl-main:hover .wl-name { color: var(--purple-hi-2); }
+    .wl-name { font: 700 16px/1.3 var(--font-display); color: var(--text); transition: color .15s; }
+    .own-chip { display: inline-block; margin-left: 8px; background: var(--purple-wash); color: var(--purple-hi);
+      font: 600 10.5px/1 var(--font); letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px;
       vertical-align: middle; }
-    .wl-note { font-size: 12px; margin-top: 4px; }
-    .wl-meta { font-size: 11px; color: var(--muted-2); margin-top: 4px; }
+    .wl-note { font-size: 12.5px; margin-top: 4px; }
+    .wl-meta { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+    .wl-remove:hover { color: var(--coral) !important; border-color: var(--coral) !important; }
   `],
 })
 export class WishlistList {
