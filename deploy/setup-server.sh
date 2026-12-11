@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Готує свіжий сервер Oracle Cloud Always Free (Ubuntu 24.04, Ampere A1) під Waylo:
-# фаєрвол, swap, Docker, код, JWT-ключі й заготовка deploy/.env.
+# Готує свіжий Ubuntu-сервер (24.04, x86 або ARM) під Waylo: фаєрвол, swap,
+# Docker, код, JWT-ключі й заготовка deploy/.env. Працює на AWS EC2, Oracle Cloud,
+# Hetzner — будь-де з Ubuntu і sudo без пароля.
 #
-#   curl -fsSL https://raw.githubusercontent.com/mnjkpf/Trip-Planner/main/deploy/oracle-setup.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/mnjkpf/Trip-Planner/main/deploy/setup-server.sh | bash
 #
-# Підходить і для будь-якого іншого Ubuntu-сервера. Повторний запуск безпечний:
-# кожен крок перевіряє, чи його вже зроблено, і нічого не перезаписує.
+# На AWS його сам запускає шаблон deploy/aws/waylo-ec2.yaml при першому старті.
+# Повторний запуск безпечний: кожен крок перевіряє, чи його вже зроблено.
 set -euo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/mnjkpf/Trip-Planner.git}"
@@ -18,14 +19,20 @@ if [ "$(id -u)" -eq 0 ]; then
   exit 1
 fi
 
+# На першому старті хмарного сервера apt часто ще зайнятий автооновленнями —
+# чекаємо замок до 10 хвилин замість того, щоб одразу впасти.
+APT=(sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 -y)
+
 # ── 1. Фаєрвол ────────────────────────────────────────────────────────────────
 # Образи Ubuntu в Oracle Cloud мають власні правила iptables, які відкидають усе,
-# крім SSH. ufw тут не вмикаємо: Oracle прямо не радить, бо він ламає службові
-# правила інстансу. Робимо це ДО встановлення Docker, щоб у збережені правила
-# не потрапили його ланцюжки.
+# крім SSH (на AWS і Hetzner правил немає — тоді крок просто нічого не змінює).
+# ufw не вмикаємо: Oracle прямо не радить, бо він ламає службові правила
+# інстансу. Робимо це ДО встановлення Docker, щоб у збережені правила не
+# потрапили його ланцюжки. Зовнішній фаєрвол (Security Group / Security List)
+# налаштовується в консолі хмари окремо.
 log "Фаєрвол: відкриваю порти 80 і 443"
-sudo DEBIAN_FRONTEND=noninteractive apt-get update -y
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
+"${APT[@]}" update
+"${APT[@]}" install iptables-persistent
 for port in 80 443; do
   if ! sudo iptables -C INPUT -p tcp -m state --state NEW --dport "$port" -j ACCEPT 2>/dev/null; then
     sudo iptables -I INPUT 1 -p tcp -m state --state NEW --dport "$port" -j ACCEPT
@@ -46,7 +53,7 @@ fi
 
 # ── 3. Docker ─────────────────────────────────────────────────────────────────
 log "Docker, Compose, git"
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 git openssl
+"${APT[@]}" install docker.io docker-compose-v2 git openssl
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$USER"
 

@@ -10,7 +10,7 @@ ENV_FILE=deploy/.env
 COMPOSE=(docker compose -f deploy/docker-compose.prod.yml --env-file "$ENV_FILE")
 
 if [ ! -f "$ENV_FILE" ]; then
-  echo "Немає $ENV_FILE — спершу запусти deploy/oracle-setup.sh або скопіюй deploy/.env.example."
+  echo "Немає $ENV_FILE — спершу запусти deploy/setup-server.sh або скопіюй deploy/.env.example."
   exit 1
 fi
 if grep -qE '^API_DOMAIN=(api\.example\.com)?$' "$ENV_FILE" || grep -qE '^POSTGRES_PASSWORD=$' "$ENV_FILE"; then

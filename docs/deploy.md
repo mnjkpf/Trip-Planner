@@ -4,76 +4,99 @@
 Такий поділ не випадковий: Kafka, Postgres і обʼєктне сховище потребують машини,
 яка працює постійно, а статика чудово роздається з CDN безкоштовно.
 
-Основний варіант — **Oracle Cloud Always Free**: ARM-машина Ampere A1 на
-2 ядра й 12 ГБ за $0. Vercel, GHCR і Let's Encrypt теж безкоштовні; платиш лише
-за домен. Образи мультиархітектурні (amd64 + arm64), тож той самий стек без змін
-піде й на будь-який x86-сервер на 8 ГБ (Hetzner CX33, Contabo Cloud VPS S тощо).
+Стеку потрібно ~6 ГБ памʼяті (див. `mem_limit` у компоузі): вісім JVM-сервісів
+разом беруть ~3.2 ГБ, Kafka — 1 ГБ, Postgres — 768 МБ, решта по дрібному. Тож
+сервер — щонайменше 8 ГБ. Образи мультиархітектурні (amd64 + arm64), тому
+підходить будь-який Ubuntu-сервер: AWS, Oracle, Hetzner, Contabo.
 
-Памʼять розподілена так (див. `mem_limit` у компоузі): вісім JVM-сервісів разом
-беруть ~3.2 ГБ, Kafka — 1 ГБ, Postgres — 768 МБ, решта по дрібному. Разом
-близько 5.75 ГБ — на 12 ГБ лишається великий запас.
+Vercel, GHCR і Let's Encrypt безкоштовні; платиш лише за сервер і домен.
 
 ---
 
-## 1. Сервер в Oracle Cloud
+## 1. Сервер
 
-### Акаунт
+### Варіант А: AWS EC2 на кредитах Free Tier
 
-Реєстрація на [oracle.com/cloud/free](https://www.oracle.com/cloud/free/).
-Знадобиться банківська картка — лише для перевірки, за Always Free не списують.
+Новий акаунт AWS отримує до $200 кредитів (100 одразу + до 100 за навчальні
+завдання в консолі). На **Free plan** з картки нічого не списують: план
+закінчується через 6 місяців або коли скінчаться кредити, і тоді треба або
+перейти на платний план, або переїхати (див. «Бекап»).
 
-**Уважно вибери Home Region** — змінити його потім не можна, а Always Free
-ARM-машини створюються тільки в ньому. У найпопулярніших регіонах (Франкфурт,
-Амстердам) вільних Ampere буває найменше, тож є сенс узяти сусідній, менш
-завантажений європейський регіон.
+Скільки це коштує: `m7i-flex.large` (2 vCPU, 8 ГіБ — саме цей тип дозволений на
+безкоштовному плані) у Стокгольмі ≈ $0.10/год ≈ $74/міс, плюс публічний IPv4
+≈ $3.6 і диск 30 ГБ ≈ $3. Разом ≈ $80/міс, тобто $200 вистачає приблизно на
+2.5 місяця. Зупинена машина за обчислення не платить (IP і диск — так).
 
-### Інстанс
+**Регіон — Europe (Stockholm) `eu-north-1`**: найдешевший у Європі для цього
+типу, Франкфурт приблизно на 13% дорожчий. Вибирається в правому верхньому куті
+консолі, і все нижче робиться в ньому.
 
-**Compute → Instances → Create instance**:
+**1. Стек CloudFormation.** Шаблон [`deploy/aws/waylo-ec2.yaml`](../deploy/aws/waylo-ec2.yaml)
+створює Security Group (22, 80, 443), машину з Ubuntu 24.04 і диском 30 ГБ та
+статичний Elastic IP. При першому старті машина сама запускає
+`deploy/setup-server.sh` (Docker, swap, код, JWT-ключі, `deploy/.env`).
 
-| Поле | Значення |
-|---|---|
-| Image | Canonical Ubuntu 24.04 (aarch64) |
-| Shape | Ampere → `VM.Standard.A1.Flex`, **2 OCPU, 12 GB** |
-| Networking | нова VCN з публічною підмережею, **Assign a public IPv4 address** |
-| SSH keys | свій публічний ключ (або завантаж згенерований) |
-| Boot volume | 100 ГБ (безкоштовно до 200 ГБ на всі диски разом) |
+**CloudFormation → Create stack → With new resources → Upload a template file**
+→ вибери `deploy/aws/waylo-ec2.yaml` → назва стека `waylo` → параметри можна
+лишити за замовчуванням → **Next → Next → Submit**. Через 2–3 хвилини статус
+стане `CREATE_COMPLETE`; на вкладці **Outputs** — IP сервера й готовий DNS-запис.
 
-Помилка `Out of capacity for shape VM.Standard.A1.Flex` означає, що в цьому
-availability domain зараз немає вільних машин — спробуй інший AD або повтори
-пізніше.
+`KeyName` потрібен лише тоді, коли хочеш заходити по ssh зі свого компʼютера
+(створи пару в **EC2 → Key pairs**, тип `.pem`). Без нього заходиш з браузера.
 
-### Порти 80 і 443
+**2. Підключення.** **EC2 → Instances → waylo → Connect → EC2 Instance Connect
+→ Connect** — відкриється термінал у браузері під користувачем `ubuntu`.
+З Windows по ssh: `ssh -i C:\шлях\до\ключа.pem ubuntu@<IP>`.
 
-Ззовні за замовчуванням відкритий лише SSH. **Networking → Virtual Cloud
-Networks → твоя VCN → Security → Default Security List → Add Ingress Rules**,
-два правила:
-
-| Source CIDR | IP Protocol | Destination Port |
-|---|---|---|
-| `0.0.0.0/0` | TCP | `80` |
-| `0.0.0.0/0` | TCP | `443` |
-
-Другий шар — iptables усередині самої Ubuntu; його відкриває скрипт нижче.
-
-### Налаштування
+Налаштування після старту триває 3–5 хвилин; дочекайся слова «Готово»:
 
 ```bash
-ssh ubuntu@<IP сервера>
-curl -fsSL https://raw.githubusercontent.com/mnjkpf/Trip-Planner/main/deploy/oracle-setup.sh | bash
+tail -f /var/log/cloud-init-output.log
 ```
 
-[`deploy/oracle-setup.sh`](../deploy/oracle-setup.sh) відкриває 80/443 в
-iptables (ufw в Oracle не використовуємо — він ламає службові правила інстансу),
-додає 2 ГБ swap, ставить Docker, клонує репозиторій у `~/waylo`, генерує
-JWT-ключі й створює `deploy/.env` з випадковим паролем Postgres. Повторний
-запуск безпечний. Після нього перелогінься, щоб docker працював без sudo.
+Далі — розділи 2–4: DNS, `deploy/.env`, `up.sh`.
 
-### Щоб Oracle не забрав машину
+**3. Бюджет-алерт.** **Billing and Cost Management → Budgets → Create budget →
+Customize (advanced) → Cost budget**, сума `90` USD на місяць, у **Advanced
+options** зніми галочку **Credits** (інакше витрати, покриті кредитами,
+рахуються як нуль і алерт ніколи не спрацює), пороги 50% і 80%, свій email.
+Залишок кредитів видно в **Billing and Cost Management → Credits**.
 
-Always Free інстанс можуть забрати як «простоюючий», якщо за 7 днів **і**
+**Видалення.** **CloudFormation → waylo → Delete** прибирає все разом із диском,
+тож спершу зроби бекап.
+
+### Варіант Б: Oracle Cloud Always Free
+
+ARM-машина Ampere A1 на 2 ядра й 12 ГБ за $0, але реєстрація приймає лише
+кредитні картки (дебетові з PIN — ні), а антифрод часто відхиляє заявки.
+
+1. Реєстрація на [oracle.com/cloud/free](https://www.oracle.com/cloud/free/).
+   **Home Region** змінити потім не можна, і ARM-машини створюються лише в ньому;
+   у найпопулярніших регіонах (Франкфурт, Амстердам) вільних Ampere найменше.
+2. **Compute → Instances → Create instance**: образ Canonical Ubuntu 24.04
+   (aarch64), shape `VM.Standard.A1.Flex` на **2 OCPU і 12 GB**, нова VCN з
+   публічною підмережею й публічним IPv4, свій SSH-ключ, диск 100 ГБ.
+   `Out of capacity for shape` — спробуй інший availability domain або пізніше.
+3. **Networking → Virtual Cloud Networks → VCN → Security → Default Security
+   List → Add Ingress Rules**: TCP `80` і TCP `443` з `0.0.0.0/0`.
+4. На сервері (`ssh ubuntu@<IP>`):
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/mnjkpf/Trip-Planner/main/deploy/setup-server.sh | bash
+   ```
+
+   Скрипт сам відкриє 80/443 ще й в iptables усередині Ubuntu (в образах Oracle
+   вони закриті; ufw там не використовуємо — він ламає службові правила).
+
+Always Free машину можуть забрати як «простоюючу», якщо за 7 днів **і**
 процесор, **і** мережа, **і** памʼять завантажені менше ніж на 20%. Наш стек
 тримає зайнятою приблизно половину памʼяті, тож під це правило не потрапляє.
+
+### Варіант В: будь-який інший Ubuntu-сервер на 8 ГБ
+
+Hetzner CX33, Contabo тощо: відкрий у панелі провайдера порти 80 і 443, зайди
+по ssh під користувачем із sudo й запусти той самий
+[`deploy/setup-server.sh`](../deploy/setup-server.sh), що й для Oracle.
 
 ## 2. Домен
 
@@ -93,7 +116,7 @@ nano ~/waylo/deploy/.env
 ```
 
 Обовʼязково: `API_DOMAIN` (`api.waylo.space`) і `ACME_EMAIL`. Пароль Postgres
-скрипт уже згенерував. Ключі провайдерів (`GEOAPIFY_API_KEY`, `SERPAPI_API_KEY`,
+`setup-server.sh` уже згенерував. Ключі провайдерів (`GEOAPIFY_API_KEY`, `SERPAPI_API_KEY`,
 `GOOGLE_OAUTH_CLIENT_ID`) — без них відповідна фіча просто вимикається.
 
 ## 4. Запуск

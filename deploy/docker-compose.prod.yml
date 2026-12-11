@@ -1,5 +1,6 @@
-# Прод-стек Waylo на одній машині: Oracle Cloud Always Free (Ampere A1,
-# 2 ARM-ядра, 12 ГБ) або будь-який x86-сервер на 8 ГБ — образи мультиархітектурні.
+# Прод-стек Waylo на одній машині з 8+ ГБ: AWS EC2 m7i-flex.large, Oracle Cloud
+# Always Free (Ampere A1, ARM) чи Hetzner — образи мультиархітектурні.
+# Сервер готує deploy/setup-server.sh, запускає й оновлює deploy/up.sh.
 #
 #   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env build
 #   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env pull --ignore-buildable

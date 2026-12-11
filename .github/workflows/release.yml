@@ -1,8 +1,8 @@
 name: Release
 
 # Збирає образи всіх сервісів під linux/amd64 і linux/arm64 і кладе в GHCR.
-# Звідти їх тягне сервер: Oracle Cloud Always Free — це ARM (Ampere A1), а
-# запасні варіанти на кшталт Hetzner CX чи Contabo — x86, тож потрібні обидва.
+# Звідти їх тягне сервер: AWS EC2 m7i-flex і Hetzner — x86, Oracle Cloud
+# Always Free (Ampere A1) і AWS Graviton — ARM, тож збираємо обидва.
 #
 # Чому jar збирається окремо від образу: Java-байткод не залежить від
 # архітектури, тож Maven працює на звичайному x86-ранері, а в образ лише
