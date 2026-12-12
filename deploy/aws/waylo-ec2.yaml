@@ -66,13 +66,15 @@ Conditions:
   HasKey: !Not [!Equals [!Ref KeyName, ""]]
 
 Resources:
+  # Описи правил EC2 приймає лише з символів a-zA-Z0-9 і . _-:/()#,@[]+=&;{}!$*
+  # (без апострофів і лапок), інакше стек падає з InvalidRequest.
   SecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupDescription: Waylo - SSH, HTTP and HTTPS (Caddy is the only public entry point)
       SecurityGroupIngress:
         - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref SshCidr, Description: SSH / EC2 Instance Connect }
-        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP (Let's Encrypt + redirect) }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP - Lets Encrypt and redirect to HTTPS }
         - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS API }
       Tags:
         - { Key: Name, Value: waylo }
