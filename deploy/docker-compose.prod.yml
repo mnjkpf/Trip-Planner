@@ -1,14 +1,20 @@
-# Прод-стек Waylo на одній машині (Hetzner CAX21: 4 ARM-ядра, 8 ГБ).
+# Прод-стек Waylo на одній машині з 8+ ГБ: AWS EC2 m7i-flex.large, Oracle Cloud
+# Always Free (Ampere A1, ARM) чи Hetzner — образи мультиархітектурні.
+# Сервер готує deploy/setup-server.sh, запускає й оновлює deploy/up.sh.
 #
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env build
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env pull --ignore-buildable
 #   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d
 #
 # Чим відрізняється від локального docker-compose.yml:
-#   • образи тягнуться з GHCR (їх збирає CI під arm64), а не збираються тут —
-#     на двох-чотирьох ядрах складання восьми Maven-проєктів тривало б вічність;
+#   • образи сервісів тягнуться з GHCR (їх збирає CI під amd64 і arm64), а не
+#     збираються тут — на двох ядрах складання восьми Maven-проєктів тривало б вічність;
+#   • Postgres + PostGIS — єдиний образ, що збирається на сервері (infra/postgres):
+#     офіційний postgis/postgis існує лише під amd64;
 #   • портів на хост не публікує ніхто, крім Caddy: 80 і 443 — єдині двері;
 #   • кожному сервісу виставлено mem_limit, а JVM бере частку від нього
 #     (див. deploy/Dockerfile.runtime) — інакше вісім куп за замовчуванням
-#     спокійно з'їли б усі 8 ГБ;
+#     спокійно з'їли б усю пам'ять;
 #   • Grafana LGTM і Kafka UI вимкнені за замовчуванням (профіль "obs"):
 #     разом вони просять ще близько двох гігабайтів.
 #
@@ -48,7 +54,10 @@ services:
 
   postgres:
     <<: *service-defaults
-    image: postgis/postgis:17-3.5
+    image: waylo-postgis:17
+    build:
+      context: ../infra/postgres
+    pull_policy: build
     container_name: waylo-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER}

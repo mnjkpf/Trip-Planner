@@ -1,0 +1,140 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Waylo backend on a single EC2 instance (Ubuntu 24.04 + docker compose):
+  security group with 22/80/443 and a static Elastic IP.
+  On first boot the instance runs deploy/setup-server.sh (Docker, swap, clone,
+  JWT keys, deploy/.env). After that: fill deploy/.env and run deploy/up.sh.
+
+# Як користуватись — docs/deploy.md, розділ «AWS». Бюджет-алерт створюється в
+# консолі Billing окремо: AWS::Budgets::Budget є не в усіх регіонах.
+#
+# Тип за замовчуванням — m7i-flex.large (2 vCPU, 8 ГіБ, x86): саме його AWS
+# дозволяє на безкоштовному плані, і 8 ГБ вистачає на весь стек (~5.75 ГБ).
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: "Сервер" }
+        Parameters: [InstanceType, VolumeSize, KeyName, SshCidr]
+      - Label: { default: "Код" }
+        Parameters: [RepoUrl, RepoBranch, UbuntuAmi]
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: m7i-flex.large
+    AllowedValues: [m7i-flex.large, m7i.large, t3.large]
+    Description: >-
+      8 GiB RAM is required. m7i-flex.large is allowed on the AWS free plan.
+
+  VolumeSize:
+    Type: Number
+    Default: 30
+    MinValue: 20
+    MaxValue: 100
+    Description: Root disk, GiB (gp3). Images + databases fit in 30.
+
+  KeyName:
+    Type: String
+    Default: ""
+    Description: >-
+      Optional EC2 key pair for ssh from your computer. Leave empty to connect
+      only through the browser (EC2 Instance Connect).
+
+  SshCidr:
+    Type: String
+    Default: 0.0.0.0/0
+    AllowedPattern: '^(\d{1,3}\.){3}\d{1,3}/\d{1,2}$'
+    Description: >-
+      Who may reach port 22. Keep 0.0.0.0/0 for browser-based EC2 Instance
+      Connect; password login is disabled on Ubuntu AMIs, only keys work.
+
+  RepoUrl:
+    Type: String
+    Default: https://github.com/mnjkpf/Trip-Planner.git
+
+  RepoBranch:
+    Type: String
+    Default: main
+
+  UbuntuAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Description: Latest Ubuntu 24.04 LTS (x86_64) published by Canonical.
+
+Conditions:
+  HasKey: !Not [!Equals [!Ref KeyName, ""]]
+
+Resources:
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Waylo - SSH, HTTP and HTTPS (Caddy is the only public entry point)
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref SshCidr, Description: SSH / EC2 Instance Connect }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP (Let's Encrypt + redirect) }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS API }
+      Tags:
+        - { Key: Name, Value: waylo }
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref UbuntuAmi
+      InstanceType: !Ref InstanceType
+      KeyName: !If [HasKey, !Ref KeyName, !Ref AWS::NoValue]
+      SecurityGroupIds: [!GetAtt SecurityGroup.GroupId]
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs:
+            VolumeSize: !Ref VolumeSize
+            VolumeType: gp3
+            DeleteOnTermination: true
+            Encrypted: true
+      Tags:
+        - { Key: Name, Value: waylo }
+      # Перший старт: клон репозиторію й setup-server.sh від імені ubuntu.
+      # Лог — /var/log/cloud-init-output.log.
+      #
+      # Elastic IP чіпляється вже після старту машини, і публічна адреса в цей
+      # момент змінюється — це може обірвати завантаження пакетів. Тому спершу
+      # чекаємо хвилину, а потім пробуємо до трьох разів: скрипт ідемпотентний.
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -uxo pipefail
+          sleep 60
+          for attempt in 1 2 3; do
+            sudo -iu ubuntu bash -c '
+              set -euo pipefail
+              [ -d ~/waylo/.git ] || git clone --branch "${RepoBranch}" "${RepoUrl}" ~/waylo
+              bash ~/waylo/deploy/setup-server.sh
+            ' && exit 0
+            echo "setup attempt $attempt failed, retrying in 30s"
+            sleep 30
+          done
+          exit 1
+
+  # Статична адреса: A-запис api.waylo.space не доведеться міняти після
+  # перезапуску машини. Публічний IPv4 у AWS платний (~$3.6/міс) у будь-якому разі.
+  ElasticIp:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref Server
+      Tags:
+        - { Key: Name, Value: waylo }
+
+Outputs:
+  PublicIp:
+    Description: Static public IP of the server
+    Value: !Ref ElasticIp
+  DnsRecord:
+    Description: Create this record at your domain registrar
+    Value: !Sub "api.waylo.space  A  ${ElasticIp}"
+  InstanceId:
+    Description: EC2 -> Instances -> this ID -> Connect -> EC2 Instance Connect
+    Value: !Ref Server
+  NextSteps:
+    Description: After connecting (setup takes ~3-5 min after boot)
+    Value: "tail -f /var/log/cloud-init-output.log; then nano ~/waylo/deploy/.env and bash ~/waylo/deploy/up.sh"

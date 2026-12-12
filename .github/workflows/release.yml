@@ -1,11 +1,14 @@
 name: Release
 
-# Збирає amd64-образи всіх сервісів і кладе в GHCR. Звідти їх тягне сервер.
+# Збирає образи всіх сервісів під linux/amd64 і linux/arm64 і кладе в GHCR.
+# Звідти їх тягне сервер: AWS EC2 m7i-flex і Hetzner — x86, Oracle Cloud
+# Always Free (Ampere A1) і AWS Graviton — ARM, тож збираємо обидва.
 #
 # Чому jar збирається окремо від образу: Java-байткод не залежить від
-# архітектури, тож Maven працює на звичайному x86-ранері, а в amd64-образ
-# лише копіюється готовий файл. Жодного RUN під емуляцією — хвилини замість
-# десятків хвилин.
+# архітектури, тож Maven працює на звичайному x86-ранері, а в образ лише
+# копіюється готовий файл. У Dockerfile.runtime немає жодного RUN, тож для
+# arm64 емуляція не потрібна — хвилини замість десятків хвилин.
+
 on:
   push:
     branches: [main]
@@ -44,6 +47,26 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # Maven Wrapper щоразу качає дистрибутив Maven із Maven Central, і разовий
+      # мережевий збій валив увесь джоб («wget: Failed to fetch …»). Тому
+      # дистрибутив кешуємо, а завантаження пробуємо кілька разів окремим кроком.
+      - name: Кеш Maven Wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('**/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Завантажити Maven
+        working-directory: ${{ matrix.service }}
+        run: |
+          chmod +x ./mvnw
+          for i in 1 2 3; do
+            ./mvnw -B -v > /dev/null && exit 0
+            echo "::warning::Maven не завантажився (спроба $i), повторюю"
+            sleep $((i * 15))
+          done
+          exit 1
+
       # Тести вже прогнав CI на цьому ж коміті — тут лише пакування.
       - name: Зібрати jar
         working-directory: ${{ matrix.service }}
@@ -79,7 +102,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: image-context
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
